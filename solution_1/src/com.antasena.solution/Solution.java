@@ -1,16 +1,16 @@
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.Comparator;
 
-/**
- * Find unique numbers from the list. First iterate and count the occurunce from
- * items of the list. Then check the counter, if the counter is 1, then add the
- * number to the result list.
- */
+class Solution {
 
-
-      public static List<Integer> findUniqueNumbers(List<Integer> numbers) {
+    /**
+     * Find unique numbers from the list. First iterate and count the occurunce
+     * from items of the list. Then check the counter, if the counter is 1, then
+     * add the number to the result list.
+     */
+    public static List<Integer> findUniqueNumbers(List<Integer> numbers) {
         // iterate and count the occurence of item from the list
         Map<Integer, Integer> counterMap = new HashMap<>();
         for (int n : numbers) {
@@ -78,7 +78,7 @@ import java.util.Comparator;
         System.out.println("Unique numbers: " + uniqueNumbers);
         uniqueNumbers = findUniqueNumbersWithStream(numbers);
         System.out.println("Unique numbers using stream: " + uniqueNumbers);
-        
+
         // sum of max numbers from list
         int sumMax = findMaxSum(numbers);
         System.out.println("Sum of tow max numbers :  " + sumMax);
@@ -86,3 +86,4 @@ import java.util.Comparator;
         System.out.println("Sum of tow max numbers using stream: " + sumMax);
 
     }
+}
