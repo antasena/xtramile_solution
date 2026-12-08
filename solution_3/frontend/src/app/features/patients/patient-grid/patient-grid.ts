@@ -9,6 +9,9 @@ import { Patient } from '../../../core/models/patient.model';
 import { AuthApiService } from '../../../core/services/auth-api.service';
 import { PatientApiService } from '../../../core/services/patient-api.service';
 
+type PatientSortField = 'pid' | 'name' | 'dateOfBirth';
+type SortDirection = 'asc' | 'desc';
+
 function backendMessage(error: HttpErrorResponse, fallback: string): string {
   const message = (error.error as { message?: unknown } | null)?.message;
   return typeof message === 'string' && message.trim() ? message : fallback;
@@ -26,6 +29,7 @@ export class PatientGrid {
   private readonly router = inject(Router);
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
+  protected readonly pageJumpControl = new FormControl('', { nonNullable: true });
   protected readonly patients = signal<Patient[]>([]);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
@@ -37,6 +41,8 @@ export class PatientGrid {
   protected readonly pageSize = signal(10);
   protected readonly totalElements = signal(0);
   protected readonly totalPages = signal(0);
+  protected readonly sortField = signal<PatientSortField>('name');
+  protected readonly sortDirection = signal<SortDirection>('asc');
 
   protected readonly visiblePages = computed(() => {
     const total = this.totalPages();
@@ -67,6 +73,57 @@ export class PatientGrid {
   protected search(): void {
     this.page.set(0);
     this.loadPatients();
+  }
+
+  protected toggleSort(field: PatientSortField): void {
+    if (this.sortField() === field) {
+      this.sortDirection.update((direction) => (direction === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortField.set(field);
+      this.sortDirection.set('asc');
+    }
+
+    this.page.set(0);
+    this.loadPatients();
+  }
+
+  protected sortIndicator(field: PatientSortField): string {
+    if (this.sortField() !== field) {
+      return '↕';
+    }
+
+    return this.sortDirection() === 'asc' ? '▲' : '▼';
+  }
+
+  protected sortAria(field: PatientSortField): string {
+    if (this.sortField() !== field) {
+      return 'none';
+    }
+
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  protected changePageSize(value: string): void {
+    const size = Number(value);
+    if (![5, 10, 20, 50].includes(size) || size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.page.set(0);
+    this.loadPatients();
+  }
+
+  protected jumpToPage(): void {
+    const target = Number(this.pageJumpControl.value);
+    if (!Number.isInteger(target) || target < 1 || target > this.totalPages()) {
+      this.pageJumpControl.setValue(this.totalPages() === 0 ? '' : String(this.page() + 1), {
+        emitEvent: false,
+      });
+      return;
+    }
+
+    this.goToPage(target - 1);
   }
 
   protected goToPage(page: number): void {
@@ -137,6 +194,15 @@ export class PatientGrid {
     void this.router.navigateByUrl('/login');
   }
 
+  private sortQuery(): string[] {
+    const direction = this.sortDirection();
+    if (this.sortField() === 'name') {
+      return [`lastName,${direction}`, `firstName,${direction}`];
+    }
+
+    return [`${this.sortField()},${direction}`];
+  }
+
   private loadPatients(): void {
     this.loading.set(true);
     this.errorMessage.set('');
@@ -146,6 +212,7 @@ export class PatientGrid {
         search: this.searchControl.value,
         page: this.page(),
         size: this.pageSize(),
+        sort: this.sortQuery(),
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -155,6 +222,12 @@ export class PatientGrid {
           this.pageSize.set(response.size);
           this.totalElements.set(response.totalElements);
           this.totalPages.set(response.totalPages);
+          this.pageJumpControl.setValue(
+            response.totalPages === 0 ? '' : String(response.page + 1),
+            {
+              emitEvent: false,
+            },
+          );
         },
         error: (error: HttpErrorResponse) => {
           this.patients.set([]);

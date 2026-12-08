@@ -12,6 +12,6 @@ export interface PageResponse<T> {
 export interface PageQuery {
   page?: number;
   size?: number;
-  sort?: string;
+  sort?: string | string[];
   search?: string;
 }

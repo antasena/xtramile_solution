@@ -37,9 +37,36 @@
       <table>
         <thead>
           <tr>
-            <th>PID</th>
-            <th>Name</th>
-            <th>Date of birth</th>
+            <th [attr.aria-sort]="sortAria('pid')">
+              <button
+                type="button"
+                class="sort-button"
+                (click)="toggleSort('pid')"
+                [disabled]="loading()"
+              >
+                PID <span aria-hidden="true">{{ sortIndicator('pid') }}</span>
+              </button>
+            </th>
+            <th [attr.aria-sort]="sortAria('name')">
+              <button
+                type="button"
+                class="sort-button"
+                (click)="toggleSort('name')"
+                [disabled]="loading()"
+              >
+                Name <span aria-hidden="true">{{ sortIndicator('name') }}</span>
+              </button>
+            </th>
+            <th [attr.aria-sort]="sortAria('dateOfBirth')">
+              <button
+                type="button"
+                class="sort-button"
+                (click)="toggleSort('dateOfBirth')"
+                [disabled]="loading()"
+              >
+                Date of birth <span aria-hidden="true">{{ sortIndicator('dateOfBirth') }}</span>
+              </button>
+            </th>
             <th>Gender</th>
             <th>Phone</th>
             <th>Address</th>
@@ -54,11 +81,11 @@
               <td>{{ patient.dateOfBirth | date: 'dd MMM yyyy' }}</td>
               <td>{{ patient.gender }}</td>
               <td>{{ patient.phoneNumber }}</td>
-              <td>
+              <td class="address">
                 {{ patient.address.addressLine }}, {{ patient.address.suburb }}
                 {{ patient.address.state }} {{ patient.address.postcode }}
               </td>
-              <td>
+              <td class="actions-cell">
                 <div class="row-actions">
                   <a [routerLink]="['/patients', patient.pid, 'edit']">Edit</a>
                   <button type="button" class="delete-button" (click)="requestDelete(patient)">
@@ -82,6 +109,19 @@
     </div>
 
     <footer class="pagination" aria-label="Patient pagination">
+      <label class="page-size">
+        <span>Rows per page</span>
+        <select
+          [value]="pageSize()"
+          (change)="changePageSize($any($event.target).value)"
+          [disabled]="loading()"
+        >
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </label>
       <button type="button" (click)="previousPage()" [disabled]="loading() || page() === 0">
         Previous
       </button>
@@ -104,6 +144,19 @@
       >
         Next
       </button>
+      <div class="page-jump">
+        <label for="page-jump-input">Go to page</label>
+        <input
+          id="page-jump-input"
+          type="number"
+          min="1"
+          [max]="totalPages()"
+          [formControl]="pageJumpControl"
+          [attr.disabled]="loading() || totalPages() === 0 ? '' : null"
+          (keydown.enter)="jumpToPage()"
+        />
+        <button type="button" (click)="jumpToPage()" [disabled]="loading() || totalPages() === 0">Go</button>
+      </div>
       <span class="page-summary">
         Page {{ totalPages() === 0 ? 0 : page() + 1 }} of {{ totalPages() }}
       </span>

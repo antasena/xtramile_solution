@@ -19,3 +19,55 @@ body {
     'Segoe UI',
     sans-serif;
 }
+
+.modal-backdrop {
+  align-items: center;
+  background: rgb(15 23 42 / 48%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1.5rem;
+  position: fixed;
+  z-index: 20;
+}
+
+.delete-modal {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 25%);
+  max-width: 29rem;
+  padding: 1.5rem;
+  width: 100%;
+}
+
+.delete-modal h2 {
+  margin: 0 0 0.7rem;
+}
+
+.delete-modal p {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.delete-modal footer {
+  display: flex;
+  gap: 0.7rem;
+  justify-content: flex-end;
+  margin-top: 1.4rem;
+}
+
+.delete-modal .confirm-delete,
+.delete-modal .confirm-delete:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.modal-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.55rem;
+  color: #b91c1c;
+  margin-top: 1rem;
+  padding: 0.7rem;
+}

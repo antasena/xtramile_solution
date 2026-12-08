@@ -11,10 +11,11 @@ export class PatientApiService {
   private readonly baseUrl = `${API_BASE_PATH}/patients`;
 
   search(query: PageQuery = {}): Observable<PageResponse<Patient>> {
-    let params = new HttpParams()
-      .set('page', query.page ?? 0)
-      .set('size', query.size ?? 10)
-      .set('sort', query.sort ?? 'lastName,asc');
+    let params = new HttpParams().set('page', query.page ?? 0).set('size', query.size ?? 10);
+    const sorts = Array.isArray(query.sort) ? query.sort : [query.sort ?? 'lastName,asc'];
+    for (const sort of sorts) {
+      params = params.append('sort', sort);
+    }
 
     const search = query.search?.trim();
     if (search) {

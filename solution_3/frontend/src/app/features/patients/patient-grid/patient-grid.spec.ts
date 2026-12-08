@@ -67,7 +67,7 @@ describe('PatientGrid', () => {
     const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
     expect(request.request.params.get('page')).toBe('0');
     expect(request.request.params.get('size')).toBe('10');
-    expect(request.request.params.get('sort')).toBe('lastName,asc');
+    expect(request.request.params.getAll('sort')).toEqual(['lastName,asc', 'firstName,asc']);
     request.flush(pageResponse([patient], 0, 1));
     fixture.detectChanges();
 
@@ -142,6 +142,77 @@ describe('PatientGrid', () => {
     fixture.detectChanges();
 
     expect(element.textContent).toContain('Patient P000001 deleted successfully.');
+  });
+
+  it('sorts by date of birth ascending then descending', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 20));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const header = Array.from(element.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Date of birth'),
+    ) as HTMLButtonElement;
+
+    header.click();
+    let request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('sort')).toBe('dateOfBirth,asc');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush(pageResponse([patient], 0, 20));
+    fixture.detectChanges();
+
+    header.click();
+    request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('sort')).toBe('dateOfBirth,desc');
+    request.flush(pageResponse([patient], 0, 20));
+  });
+
+  it('changes the server-side page size', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 100));
+    fixture.detectChanges();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '.page-size select',
+    )!;
+    select.value = '20';
+    select.dispatchEvent(new Event('change'));
+
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('size')).toBe('20');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush(pageResponse([patient], 0, 100));
+  });
+
+  it('jumps to a requested server-side page', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 100));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const input = element.querySelector<HTMLInputElement>('#page-jump-input')!;
+    input.value = '3';
+    input.dispatchEvent(new Event('input'));
+    const go = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Go',
+    ) as HTMLButtonElement;
+    go.click();
+
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush(pageResponse([patient], 2, 100));
   });
 
   it('debounces search input and sends the search term to the backend', async () => {
