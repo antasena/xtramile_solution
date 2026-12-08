@@ -84,8 +84,8 @@ class PatientServiceTest {
     @Test
     void rejectsDuplicatePatientWhenCreating() {
         LocalDate dateOfBirth = LocalDate.of(1985, 4, 12);
-        when(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
-                eq("Jane"), eq("Smith"), eq(dateOfBirth), eq(RecordStatus.ACTIVE)
+        when(patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatus(
+                eq("jane"), eq("smith"), eq(dateOfBirth), eq(RecordStatus.ACTIVE)
         )).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(request(" Jane ", " Smith ", "NSW")))
@@ -138,6 +138,22 @@ class PatientServiceTest {
     }
 
     @Test
+    void skipsDuplicateLookupWhenPatientIdentityIsUnchanged() {
+        Patient patient = patient("P000001");
+        when(patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE))
+                .thenReturn(Optional.of(patient));
+        when(stateRepository.findById("VIC")).thenReturn(Optional.of(new State("VIC", "Victoria")));
+        when(patientRepository.saveAndFlush(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.update("P000001", 0L, request(" Jane ", " Smith ", "vic"));
+
+        verify(patientRepository, never()).existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatusAndIdNot(
+                any(), any(), any(), any(), any()
+        );
+        verify(patientRepository).saveAndFlush(patient);
+    }
+
+    @Test
     void rejectsUpdateWhenVersionDoesNotMatch() throws Exception {
         Patient patient = patient("P000001");
         setVersion(patient, 1);
@@ -156,8 +172,8 @@ class PatientServiceTest {
         setId(patient, id);
         when(patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE))
                 .thenReturn(Optional.of(patient));
-        when(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
-                eq("Janet"), eq("Jones"), eq(LocalDate.of(1985, 4, 12)), eq(RecordStatus.ACTIVE), eq(id)
+        when(patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatusAndIdNot(
+                eq("janet"), eq("jones"), eq(LocalDate.of(1985, 4, 12)), eq(RecordStatus.ACTIVE), eq(id)
         )).thenReturn(true);
 
         assertThatThrownBy(() -> service.update("P000001", 0L, request("Janet", "Jones", "NSW")))

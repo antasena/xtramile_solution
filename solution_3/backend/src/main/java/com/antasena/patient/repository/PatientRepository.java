@@ -19,16 +19,16 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     boolean existsByPidIgnoreCase(String pid);
 
-    boolean existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
-            String firstName,
-            String lastName,
+    boolean existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatus(
+            String firstNameKey,
+            String lastNameKey,
             LocalDate dateOfBirth,
             RecordStatus recordStatus
     );
 
-    boolean existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
-            String firstName,
-            String lastName,
+    boolean existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatusAndIdNot(
+            String firstNameKey,
+            String lastNameKey,
             LocalDate dateOfBirth,
             RecordStatus recordStatus,
             UUID id

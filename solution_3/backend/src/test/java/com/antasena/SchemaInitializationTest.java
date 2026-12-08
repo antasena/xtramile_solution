@@ -83,6 +83,24 @@ class SchemaInitializationTest {
     }
 
     @Test
+    void duplicateLookupUsesIdentityIndex() {
+        String plan = jdbcTemplate.queryForObject(
+                """
+                EXPLAIN PLAN FOR
+                SELECT COUNT(*)
+                FROM patient
+                WHERE record_status = 'ACTIVE'
+                  AND last_name_key = 'smith'
+                  AND first_name_key = 'jane'
+                  AND date_of_birth = DATE '1985-04-12'
+                """,
+                String.class
+        );
+
+        assertThat(plan).containsIgnoringCase("idx_patient_identity_lookup");
+    }
+
+    @Test
     void createsPatientPidSequence() {
         Long first = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
         Long second = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
@@ -100,12 +118,13 @@ class SchemaInitializationTest {
                   AND INDEX_NAME IN (
                       'IDX_PATIENT_ACTIVE_LAST_NAME',
                       'IDX_PATIENT_ACTIVE_FIRST_NAME',
-                      'IDX_PATIENT_ACTIVE_NAME_SORT'
+                      'IDX_PATIENT_ACTIVE_NAME_SORT',
+                      'IDX_PATIENT_IDENTITY_LOOKUP'
                   )
                 """,
                 Integer.class
         );
 
-        assertThat(count).isEqualTo(3);
+        assertThat(count).isEqualTo(4);
     }
 }

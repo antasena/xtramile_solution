@@ -18,11 +18,13 @@ MERGE INTO app_user (id, username, password_hash, enabled, created_at, updated_a
     CURRENT_TIMESTAMP
 );
 
-MERGE INTO patient (id, pid, first_name, last_name, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
     UUID '8f14e45f-ceea-4a96-9a36-5f2a4f3f1001',
     'P000001',
     'John',
+    'john',
     'Doe',
+    'doe',
     DATE '1980-01-15',
     'MALE',
     '0412345000',

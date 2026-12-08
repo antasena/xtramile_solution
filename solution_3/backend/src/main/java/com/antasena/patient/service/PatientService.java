@@ -4,6 +4,7 @@ import com.antasena.patient.config.PatientPidProperties;
 import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.PatientAddress;
+import com.antasena.patient.domain.PatientNameNormalizer;
 import com.antasena.patient.domain.RecordStatus;
 import com.antasena.patient.domain.State;
 import com.antasena.patient.dto.PatientAddressRequest;
@@ -76,7 +77,12 @@ public class PatientService {
     public PatientResponse create(PatientRequest request) {
         String firstName = normalize(request.firstName());
         String lastName = normalize(request.lastName());
-        validateNoDuplicate(firstName, lastName, request.dateOfBirth(), null);
+        validateNoDuplicate(
+                PatientNameNormalizer.normalize(firstName),
+                PatientNameNormalizer.normalize(lastName),
+                request.dateOfBirth(),
+                null
+        );
 
         Patient patient = new Patient(
                 pidGenerator.nextPid(),
@@ -102,7 +108,11 @@ public class PatientService {
 
         String firstName = normalize(request.firstName());
         String lastName = normalize(request.lastName());
-        validateNoDuplicate(firstName, lastName, request.dateOfBirth(), patient.getId());
+        String firstNameKey = PatientNameNormalizer.normalize(firstName);
+        String lastNameKey = PatientNameNormalizer.normalize(lastName);
+        if (identityChanged(patient, firstNameKey, lastNameKey, request.dateOfBirth())) {
+            validateNoDuplicate(firstNameKey, lastNameKey, request.dateOfBirth(), patient.getId());
+        }
 
         patient.setFirstName(firstName);
         patient.setLastName(lastName);
@@ -134,12 +144,23 @@ public class PatientService {
                 .orElseThrow(() -> new PatientNotFoundException(pid));
     }
 
-    private void validateNoDuplicate(String firstName, String lastName, LocalDate dateOfBirth, UUID excludeId) {
+    private boolean identityChanged(
+            Patient patient,
+            String firstNameKey,
+            String lastNameKey,
+            LocalDate dateOfBirth
+    ) {
+        return !firstNameKey.equals(PatientNameNormalizer.normalize(patient.getFirstName()))
+                || !lastNameKey.equals(PatientNameNormalizer.normalize(patient.getLastName()))
+                || !dateOfBirth.equals(patient.getDateOfBirth());
+    }
+
+    private void validateNoDuplicate(String firstNameKey, String lastNameKey, LocalDate dateOfBirth, UUID excludeId) {
         boolean duplicate = excludeId == null
-                ? patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
-                        firstName, lastName, dateOfBirth, RecordStatus.ACTIVE)
-                : patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
-                        firstName, lastName, dateOfBirth, RecordStatus.ACTIVE, excludeId);
+                ? patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatus(
+                        firstNameKey, lastNameKey, dateOfBirth, RecordStatus.ACTIVE)
+                : patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatusAndIdNot(
+                        firstNameKey, lastNameKey, dateOfBirth, RecordStatus.ACTIVE, excludeId);
         if (duplicate) {
             throw new PatientConflictException(
                     "Active patient already exists with the same first name, last name, and date of birth"

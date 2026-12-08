@@ -27,7 +27,8 @@ import java.util.UUID;
         indexes = {
                 @Index(name = "idx_patient_active_last_name", columnList = "record_status,last_name"),
                 @Index(name = "idx_patient_active_first_name", columnList = "record_status,first_name"),
-                @Index(name = "idx_patient_active_name_sort", columnList = "record_status,last_name,first_name")
+                @Index(name = "idx_patient_active_name_sort", columnList = "record_status,last_name,first_name"),
+                @Index(name = "idx_patient_identity_lookup", columnList = "record_status,last_name_key,first_name_key,date_of_birth")
         }
 )
 public class Patient {
@@ -43,8 +44,14 @@ public class Patient {
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
+    @Column(name = "first_name_key", nullable = false, length = 100)
+    private String firstNameKey;
+
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
+
+    @Column(name = "last_name_key", nullable = false, length = 100)
+    private String lastNameKey;
 
     @Column(name = "date_of_birth", nullable = false)
     private LocalDate dateOfBirth;
@@ -79,7 +86,9 @@ public class Patient {
     public Patient(String pid, String firstName, String lastName, LocalDate dateOfBirth, Gender gender, String phoneNumber) {
         this.pid = pid;
         this.firstName = firstName;
+        this.firstNameKey = PatientNameNormalizer.normalize(firstName);
         this.lastName = lastName;
+        this.lastNameKey = PatientNameNormalizer.normalize(lastName);
         this.dateOfBirth = dateOfBirth;
         this.gender = gender;
         this.phoneNumber = phoneNumber;
@@ -93,11 +102,13 @@ public class Patient {
         if (recordStatus == null) {
             recordStatus = RecordStatus.ACTIVE;
         }
+        synchronizeNameKeys();
     }
 
     @PreUpdate
     void preUpdate() {
         updatedAt = Instant.now();
+        synchronizeNameKeys();
     }
 
     public UUID getId() {
@@ -114,6 +125,7 @@ public class Patient {
 
     public void setFirstName(String firstName) {
         this.firstName = firstName;
+        this.firstNameKey = PatientNameNormalizer.normalize(firstName);
     }
 
     public String getLastName() {
@@ -122,6 +134,7 @@ public class Patient {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+        this.lastNameKey = PatientNameNormalizer.normalize(lastName);
     }
 
     public LocalDate getDateOfBirth() {
@@ -180,5 +193,10 @@ public class Patient {
         if (address != null && address.getPatient() != this) {
             address.setPatient(this);
         }
+    }
+
+    private void synchronizeNameKeys() {
+        firstNameKey = PatientNameNormalizer.normalize(firstName);
+        lastNameKey = PatientNameNormalizer.normalize(lastName);
     }
 }

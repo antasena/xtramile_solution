@@ -9,7 +9,9 @@ erDiagram
         UUID id PK
         VARCHAR pid "unique business key"
         VARCHAR first_name
+        VARCHAR first_name_key "lowercase lookup key"
         VARCHAR last_name
+        VARCHAR last_name_key "lowercase lookup key"
         DATE date_of_birth
         VARCHAR gender
         VARCHAR phone_number
@@ -53,6 +55,7 @@ erDiagram
 | `PATIENT` | `(record_status, last_name)` | `idx_patient_active_last_name`; supports active-patient last-name search |
 | `PATIENT` | `(record_status, first_name)` | `idx_patient_active_first_name`; supports active-patient first-name search |
 | `PATIENT` | `(record_status, last_name, first_name)` | `idx_patient_active_name_sort`; supports common list sorting |
+| `PATIENT` | `(record_status, last_name_key, first_name_key, date_of_birth)` | `idx_patient_identity_lookup`; supports indexed duplicate-patient validation |
 | `PATIENT_ADDRESS` | `id` | UUID surrogate primary key |
 | `PATIENT_ADDRESS` | `patient_id` | Unique foreign key enforcing one address per patient |
 | `PATIENT_ADDRESS` | `state_code` | Foreign key to the state lookup table |
@@ -79,9 +82,12 @@ CREATE INDEX idx_patient_active_first_name
 
 CREATE INDEX idx_patient_active_name_sort
     ON patient (record_status, last_name, first_name);
+
+CREATE INDEX idx_patient_identity_lookup
+    ON patient (record_status, last_name_key, first_name_key, date_of_birth);
 ```
 
-These indexes support active-patient filtering, name-prefix searches, and name sorting. Standard B-tree indexes are effective for prefix predicates such as `LIKE 'smith%'` but generally not for contains predicates such as `LIKE '%smith%'`. PostgreSQL trigram indexes should be evaluated if production requires high-volume contains search.
+The first three indexes support active-patient filtering, name-prefix searches, and name sorting. The identity lookup index supports duplicate validation using exact predicates against lowercase key columns, avoiding non-indexable `LOWER(column)` expressions. Standard B-tree indexes are effective for prefix predicates such as `LIKE 'smith%'` but generally not for contains predicates such as `LIKE '%smith%'`. PostgreSQL trigram indexes should be evaluated if production requires high-volume contains search.
 
 The table is named `APP_USER` rather than `USER` because `USER` is a reserved or special keyword in several relational databases, including H2.
 

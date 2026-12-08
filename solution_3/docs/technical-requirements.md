@@ -50,6 +50,7 @@ Patient Web Application with CRUD operations.
 - Australian states and territories are stored in a lookup table
 - Patient-name search uses case-insensitive prefix matching
 - Patient-name indexes are explicitly created because name search is expected to be heavily used
+- Duplicate validation uses normalized lowercase name-key columns and a composite B-tree index, so validation performs an indexed exact lookup rather than scanning patients through `LOWER(column)` expressions; update operations skip the lookup when first name, last name, and date of birth are unchanged
 - Patient and patient-address updates use database-backed optimistic locking through JPA `@Version` columns
 - The database version value is incremented automatically whenever the corresponding row is updated
 - Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented

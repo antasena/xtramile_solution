@@ -94,14 +94,14 @@ class RepositoryIntegrationTest {
         Patient existing = persistPatient("P000141", "Jane", "Smith", RecordStatus.ACTIVE);
         patientRepository.flush();
 
-        assertThat(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
-                "jane", "SMITH", LocalDate.of(1985, 4, 12), RecordStatus.ACTIVE
+        assertThat(patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatus(
+                "jane", "smith", LocalDate.of(1985, 4, 12), RecordStatus.ACTIVE
         )).isTrue();
-        assertThat(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
-                "Jane", "Smith", LocalDate.of(1985, 4, 13), RecordStatus.ACTIVE
+        assertThat(patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatus(
+                "jane", "smith", LocalDate.of(1985, 4, 13), RecordStatus.ACTIVE
         )).isFalse();
-        assertThat(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
-                "Jane", "Smith", LocalDate.of(1985, 4, 12), RecordStatus.ACTIVE, existing.getId()
+        assertThat(patientRepository.existsByFirstNameKeyAndLastNameKeyAndDateOfBirthAndRecordStatusAndIdNot(
+                "jane", "smith", LocalDate.of(1985, 4, 12), RecordStatus.ACTIVE, existing.getId()
         )).isFalse();
     }
 
