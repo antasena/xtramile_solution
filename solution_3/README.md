@@ -66,6 +66,32 @@ solution_3/
         └── app/
 ```
 
+## Local development
+
+Start the backend:
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+Start the frontend:
+
+```bash
+cd frontend
+npm start
+```
+
+The Angular development server runs on `http://localhost:4200` and proxies `/api` requests to the Spring Boot backend on `http://localhost:8080`.
+
+Useful verification commands:
+
+```bash
+cd backend && ./mvnw test
+cd frontend && npm run build
+cd frontend && npm test -- --watch=false
+```
+
 ## Documentation
 
 Detailed design artifacts are maintained in `docs/`:
