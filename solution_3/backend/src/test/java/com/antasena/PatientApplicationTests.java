@@ -1,4 +1,4 @@
-package com.xtramile.patient;
+package com.antasena;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

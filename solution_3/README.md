@@ -43,7 +43,7 @@ solution_3/
 │   ├── .mvn/
 │   └── src/
 │       ├── main/
-│       │   ├── java/com/xtramile/patient/
+│       │   ├── java/com/antasena/
 │       │   │   ├── PatientApplication.java
 │       │   │   ├── auth/
 │       │   │   ├── common/
@@ -52,7 +52,7 @@ solution_3/
 │       │   └── resources/
 │       │       └── application.yml
 │       └── test/
-│           └── java/com/xtramile/patient/
+│           └── java/com/antasena/
 │               ├── PatientApplicationTests.java
 │               ├── auth/
 │               └── patient/
