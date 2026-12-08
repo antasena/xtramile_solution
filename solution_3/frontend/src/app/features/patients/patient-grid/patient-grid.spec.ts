@@ -74,6 +74,7 @@ describe('PatientGrid', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('P000001');
     expect(text).toContain('John Doe');
+    expect(text).toContain('12/04/1985');
     expect(text).toContain('+61412345000');
     expect(text).toContain('1 patient found');
   });

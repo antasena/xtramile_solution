@@ -78,7 +78,7 @@
             <tr>
               <td class="pid">{{ patient.pid }}</td>
               <td class="patient-name">{{ patient.firstName }} {{ patient.lastName }}</td>
-              <td>{{ patient.dateOfBirth | date: 'dd MMM yyyy' }}</td>
+              <td>{{ patient.dateOfBirth | date: 'dd/MM/yyyy' }}</td>
               <td>{{ patient.gender }}</td>
               <td>{{ patient.phoneNumber }}</td>
               <td class="address">
@@ -155,7 +155,9 @@
           [attr.disabled]="loading() || totalPages() === 0 ? '' : null"
           (keydown.enter)="jumpToPage()"
         />
-        <button type="button" (click)="jumpToPage()" [disabled]="loading() || totalPages() === 0">Go</button>
+        <button type="button" (click)="jumpToPage()" [disabled]="loading() || totalPages() === 0">
+          Go
+        </button>
       </div>
       <span class="page-summary">
         Page {{ totalPages() === 0 ? 0 : page() + 1 }} of {{ totalPages() }}
