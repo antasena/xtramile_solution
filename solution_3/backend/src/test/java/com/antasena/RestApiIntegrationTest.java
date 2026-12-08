@@ -76,6 +76,19 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    void rejectsInvalidAustralianPhoneNumber() throws Exception {
+        ObjectNode patient = patientRequest("Jane", "Smith", "NSW");
+        patient.put("phoneNumber", "123");
+
+        mockMvc.perform(post("/api/patients")
+                        .header("Authorization", "Bearer " + loginToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(patient)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("phoneNumber must be a valid Australian phone number"));
+    }
+
+    @Test
     void rejectsInvalidStateCode() throws Exception {
         ObjectNode patient = patientRequest("Jane", "Smith", "XX");
 

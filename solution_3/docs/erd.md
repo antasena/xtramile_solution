@@ -14,7 +14,7 @@ erDiagram
         VARCHAR last_name_key "lowercase lookup key"
         DATE date_of_birth
         VARCHAR gender
-        VARCHAR phone_number
+        VARCHAR phone_number "Australian national or +61 format"
         VARCHAR record_status "ACTIVE or DELETED"
         BIGINT version "optimistic locking"
         TIMESTAMP created_at

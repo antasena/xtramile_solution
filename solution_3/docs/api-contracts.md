@@ -82,6 +82,15 @@ Base path: `/api/patients`
 }
 ```
 
+### Phone number validation
+
+`phoneNumber` must be an Australian number without spaces or punctuation:
+
+- National format: `0412345678` or `0212345678`
+- International format: `+61412345678`
+
+Validation rule: `^(?:\+61|0)[23478]\d{8}$`
+
 ## Patient response
 
 ```json

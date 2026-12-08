@@ -65,6 +65,7 @@ Patient Web Application with CRUD operations.
 - Required patient demographic fields must be present
 - Date of birth must be in the past
 - Gender must be one of the supported values
+- Phone number must be a valid Australian number in either national format, such as `0412345678` or `0212345678`, or international format, such as `+61412345678`; spaces and punctuation are not accepted
 - State must reference the state lookup table
 - Postcode must contain exactly four digits
 - Duplicate active patients are rejected when trimmed first name, last name, and date of birth match another active patient case-insensitively; the API returns HTTP `409 Conflict`
