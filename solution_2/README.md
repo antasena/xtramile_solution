@@ -58,18 +58,6 @@ phone, or email.
 | identifier_type_code | VARCHAR(30) | No | Primary Key |
 | name | VARCHAR(100) | No | Human-readable name |
 | description | VARCHAR(500) | Yes | Human-readable description |
-| regex_validator | VARCHAR(500) | Yes | Optional validation pattern for the raw identifier value |
-| weight | INT | No | Identifier weights are used only for identifier-based fields. Weights for demographic fields such as name and date_of_birth are configured in the matching service. |
-
-It has the following constraints:
-- CHECK(weight BETWEEN 1 AND 100)
-
-```
-Weighted matching score:
-weighted_score = sum(weights of matched fields) / sum(weights of all evaluated fields)
-
-The match_count used for the required 2-out-of-4 rule is calculated separately from the weighted score. Name and date_of_birth weights are configured in the matching service.
-```
 
 ### 4. SOURCE_SYSTEM
 
@@ -103,3 +91,110 @@ It has the following indexes:
 It has the following constraints:
 - CHECK(match_score BETWEEN 0 AND 1)
 - UNIQUE(patient_id_1, patient_id_2)
+
+## Matching Rule Logic
+
+The matching logic is based on two measurements:
+
+1. **Total weight**: the sum of weighted evidence from patient attributes after normalization.
+2. **Exact-match count**: the number of logical attributes that match exactly after normalization.
+
+The logical attributes are date of birth, name, phone, and email. Each logical
+attribute can increase the exact-match count by at most one, so the count is
+between 0 and 4. First name and last name are components of the single logical
+name attribute.
+
+Missing, null, or blank values never contribute weight and never increase the
+exact-match count. Two missing values are not considered a match.
+
+### Normalization Rules
+
+Attributes are compared after normalization:
+
+- Name: trim, lowercase, and collapse repeated whitespace
+- Phone: remove all non-digit characters
+- Email: trim and lowercase
+
+### Field Weights
+
+#### 1. Date of birth — maximum weight 30
+
+Date-of-birth components are year, month, and day.
+
+| Comparison result | Weight | Increases exact-match count? |
+|---|---:|---|
+| Complete date matches | 30 | Yes |
+| Exactly two components match | 15 | No |
+| Exactly one component matches | 10 | No |
+| No components match, or either date is missing | 0 | No |
+
+Partial date-of-birth scores are positive evidence only. Mismatched components
+do not subtract weight in this simplified model.
+
+#### 2. Name — maximum weight 40
+
+First-name and last-name weights are additive.
+
+| Comparison result | Weight | Increases exact-match count? |
+|---|---:|---|
+| Both first name and last name match | 40 | Yes |
+| Only first name matches | 20 | No |
+| Only last name matches | 20 | No |
+| Neither component matches | 0 | No |
+
+For this simplified model, the exact-match count for name increases only when
+both first name and last name are present and match. A partial name match still
+contributes weight but does not increase the count.
+
+#### 3. Phone — maximum weight 15
+
+| Comparison result | Weight | Increases exact-match count? |
+|---|---:|---|
+| Normalized phone values match | 15 | Yes |
+| Values differ, or either value is missing | 0 | No |
+
+#### 4. Email — maximum weight 15
+
+| Comparison result | Weight | Increases exact-match count? |
+|---|---:|---|
+| Normalized email values match | 15 | Yes |
+| Values differ, or either value is missing | 0 | No |
+
+The maximum total weight is 100.
+
+### Decision Rule
+
+```
+IF total_weight >= 85 AND exact_match_count >= 3 THEN RETURN "AUTO_MATCH"
+ELSE IF total_weight >= 50 OR exact_match_count >= 2 THEN RETURN "REVIEW"
+ELSE RETURN "NO_MATCH"
+```
+
+`AUTO_MATCH` means the records are accepted as the same patient. `REVIEW`
+means the records are uncertain and require manual review. `NO_MATCH` means
+the records are treated as different patients in this simplified model.
+
+### Stored Match Score
+
+The persisted `PATIENT_LINK.match_score` is the normalized form of the total
+weight:
+
+```
+match_score = total_weight / 100
+```
+
+For example, a total weight of 85 is stored as `0.850`.
+
+### Examples
+
+| Matching evidence | Total weight | Exact-match count | Decision |
+|---|---:|---:|---|
+| Exact DOB + exact full name + exact phone | 85 | 3 | AUTO_MATCH |
+| Exact DOB + exact full name + exact email | 85 | 3 | AUTO_MATCH |
+| Exact DOB + exact full name + exact phone + exact email | 100 | 4 | AUTO_MATCH |
+| One DOB component + exact full name + exact phone + exact email | 80 | 3 | REVIEW |
+| Exact DOB + exact full name | 70 | 2 | REVIEW |
+| Exact full name + exact phone + exact email | 70 | 3 | REVIEW |
+| Exact phone + exact email | 30 | 2 | REVIEW |
+| Exact full name only | 40 | 1 | NO_MATCH |
+| Exact DOB only | 30 | 1 | NO_MATCH |
