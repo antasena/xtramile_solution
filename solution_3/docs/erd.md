@@ -14,6 +14,7 @@ erDiagram
         VARCHAR gender
         VARCHAR phone_number
         VARCHAR record_status "ACTIVE or DELETED"
+        BIGINT version "optimistic locking"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }

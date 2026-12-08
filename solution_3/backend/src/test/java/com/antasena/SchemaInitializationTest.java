@@ -68,6 +68,12 @@ class SchemaInitializationTest {
         assertThat(address.getId()).isNotNull();
         assertThat(address.getPatient()).isSameAs(patient);
         assertThat(address.getState().getCode()).isEqualTo("NSW");
+        assertThat(patient.getVersion()).isZero();
+
+        patient.setFirstName("Janet");
+        entityManager.flush();
+
+        assertThat(patient.getVersion()).isEqualTo(1);
     }
 
     @Test
