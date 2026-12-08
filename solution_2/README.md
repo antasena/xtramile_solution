@@ -18,6 +18,7 @@ solution_2/
 ```
 The project intentionally uses in-memory storage. Persistent database access, update/delete lifecycle operations, merge workflows, and a manual review queue are outside the current scope.
 
+
 ## Requirements
 
 - JDK 17 or newer
@@ -145,6 +146,7 @@ It has the following indexes:
 
 It has the following constraints:
 - UNIQUE(patient_id_1, patient_id_2)
+- CHECK (patient_id_1 != patient_id_2)
 
 
 ## Matching Rule Logic
@@ -159,8 +161,8 @@ attribute can increase the exact-match count by at most one, so the count is
 between 0 and 4. First name and last name are components of the single logical
 name attribute.
 
-Missing, null, or blank values never contribute weight and never increase the
-exact-match count. Two missing values are not considered a match.
+Missing, null, or blank values never contribute weight and never increase the exact-match count.
+However, when both patients have no last name, they are consiedered single-name patients. Therefore the complete logical names can still match exactly if their normalized first names match.
 
 ### Normalization Rules
 
