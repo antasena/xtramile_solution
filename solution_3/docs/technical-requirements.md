@@ -2,7 +2,7 @@
 
 ## Application
 
-Patient Web Application with CRUD operations.
+Patient Record System web application with authenticated CRUD operations.
 
 ## Technology stack
 
@@ -13,7 +13,7 @@ Patient Web Application with CRUD operations.
 - Maven
 - H2 local database
 - Angular
-- Server-side pagination
+- Server-side pagination, sorting, and search
 
 ## Patient fields
 
@@ -37,6 +37,7 @@ Patient Web Application with CRUD operations.
 - Delete patient
 - Search by PID or patient name
 - Server-side pagination
+- Server-side sorting
 - User login using populated demonstration credentials
 
 ## Additional design decisions
@@ -70,11 +71,25 @@ Patient Web Application with CRUD operations.
 - Postcode must contain exactly four digits
 - Duplicate active patients are rejected when trimmed first name, last name, and date of birth match another active patient case-insensitively; the API returns HTTP `409 Conflict`
 
+## Frontend behavior
+
+- Patient grid data is server-side paginated and sorted
+- Sortable grid columns are PID, patient name, and date of birth; name sorting uses last name followed by first name
+- Users can select page sizes of 5, 10, 20, or 50 rows and can jump directly to a valid page number
+- Patient names are displayed as first name followed by last name
+- Dates are displayed in the Australian numeric format `dd/MM/yyyy`
+- Angular locale data is registered for `en-AU`
+- Australian phone numbers are displayed in their stored national or `+61` format without additional spacing
+- Addresses are displayed in compressed Australian format, for example `1 Example Street, Sydney NSW 2000`
+- Long names and addresses wrap within the grid; row actions remain pinned during horizontal scrolling
+- The patient form performs client-side validation, while backend validation remains authoritative
+
 ## Testing requirements
 
 - Unit tests for the service layer
 - Tests for the REST API layer
 - H2-backed repository integration tests
+- Frontend component tests for authentication, grid behavior, patient form behavior, and delete confirmation
 
 ## Patient PID configuration
 

@@ -58,6 +58,28 @@ Base path: `/api/patients`
 | `PUT` | `/api/patients/{pid}` | Update patient |
 | `DELETE` | `/api/patients/{pid}` | Soft-delete patient |
 
+### Patient search query parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| `page` | Zero-based page index | `0` |
+| `size` | Number of rows per page | `20` |
+| `search` | PID exact search or first/last-name prefix search | `smith` |
+| `sort` | Sort property and direction; repeat the parameter for compound sorting | `sort=lastName,asc&sort=firstName,asc` |
+
+The patient grid uses compound sorting for the name column:
+
+```http
+GET /api/patients?page=0&size=10&sort=lastName,asc&sort=firstName,asc
+```
+
+Single-column sorting examples:
+
+```http
+GET /api/patients?page=0&size=10&sort=pid,asc
+GET /api/patients?page=0&size=10&sort=dateOfBirth,desc
+```
+
 ## State lookup API
 
 | Method | Endpoint | Description |

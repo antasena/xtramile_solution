@@ -1,30 +1,31 @@
-# Xtramile Patient Web Application
+# Patient Record System
 
 ## Project overview
 
-This solution implements the Xtramile patient web application coding exercise as a full-stack CRUD application.
+Patient Record System is a full-stack patient CRUD application built with Spring Boot and Angular.
 
-The application will provide:
+The application provides:
 
+- User login using seeded demonstration credentials
 - Patient list grid
 - Patient creation, update, and soft deletion
-- Search by PID or patient name
+- Search by PID or patient first/last name
 - Server-side pagination and sorting
+- Page-size selection and go-to-page navigation
 - Australian address validation
-- User login using seeded demonstration credentials
+- Australian locale date display
 - H2-backed local persistence
 - REST API integration between Angular and Spring Boot
 
 ## Technology stack
 
 - Java 17
-- Spring Boot 3.x
+- Spring Boot 3.5
 - Spring Data JPA
-- Spring Security
-- Spring REST API
+- Spring Security with JWT bearer authentication
 - Maven
-- H2 database
-- Angular
+- H2 in-memory database
+- Angular 22
 - TypeScript
 
 ## Repository structure
@@ -35,62 +36,126 @@ solution_3/
 ├── docs/
 │   ├── technical-requirements.md
 │   ├── erd.md
-│   └── api-contracts.md
+│   ├── api-contracts.md
+│   └── thunder-client.env
 ├── backend/
 │   ├── pom.xml
 │   ├── mvnw
 │   ├── mvnw.cmd
-│   ├── .mvn/
 │   └── src/
-│       ├── main/
-│       │   ├── java/com/antasena/
-│       │   │   ├── PatientApplication.java
-│       │   │   ├── auth/
-│       │   │   ├── common/
-│       │   │   ├── config/
-│       │   │   └── patient/
-│       │   └── resources/
-│       │       └── application.yml
-│       └── test/
-│           └── java/com/antasena/
-│               ├── PatientApplicationTests.java
-│               ├── auth/
-│               └── patient/
 └── frontend/
     ├── angular.json
     ├── package.json
-    ├── tsconfig.json
     └── src/
-        ├── index.html
-        ├── main.ts
-        └── app/
 ```
+
+## Prerequisites
+
+- Java 17 or newer
+- Node.js and npm
 
 ## Local development
 
-Start the backend:
+### 1. Start the backend
+
+From Git Bash or a Unix-like shell:
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Start the frontend:
+From Windows Command Prompt or PowerShell:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+The backend runs on:
+
+```text
+http://localhost:8080
+```
+
+### 2. Start the frontend
 
 ```bash
 cd frontend
+npm install
 npm start
 ```
 
-The Angular development server runs on `http://localhost:4200` and proxies `/api` requests to the Spring Boot backend on `http://localhost:8080`.
+The frontend runs on:
 
-Useful verification commands:
+```text
+http://localhost:4200
+```
+
+The Angular development server proxies `/api` requests to `http://localhost:8080`.
+
+## Demo login
+
+Use the seeded local demonstration account:
+
+| Username | Password |
+|---|---|
+| `demo` | `Demo123!` |
+
+JWT signing keys are generated when the backend starts. Existing tokens are invalidated when the backend restarts.
+
+## Local database
+
+The application uses an in-memory H2 database. Data is reset whenever the backend restarts.
+
+H2 console:
+
+```text
+http://localhost:8080/h2-console
+```
+
+Connection details:
+
+| Setting | Value |
+|---|---|
+| JDBC URL | `jdbc:h2:mem:patientdb` |
+| Username | `sa` |
+| Password | blank |
+
+The database is seeded with Australian states, the demo user, and sample patient `P000001`.
+
+## Verification commands
+
+Backend tests:
 
 ```bash
-cd backend && ./mvnw test
-cd frontend && npm run build
-cd frontend && npm test -- --watch=false
+cd backend
+./mvnw test
 ```
+
+Frontend tests:
+
+```bash
+cd frontend
+npm test -- --watch=false
+```
+
+Frontend production build:
+
+```bash
+cd frontend
+npm run build
+```
+
+## HTTP client environment
+
+A Thunder Client-compatible environment file is available at:
+
+```text
+docs/thunder-client.env
+```
+
+It defines the local API base URL, seeded PID, demo credentials, and an empty `accessToken` variable.
 
 ## Documentation
 
