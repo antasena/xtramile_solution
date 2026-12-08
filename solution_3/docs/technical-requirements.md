@@ -54,6 +54,8 @@ Patient Web Application with CRUD operations.
 - The database version value is incremented automatically whenever the corresponding row is updated
 - Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented
 - System users can log in using a username and password
+- Protected API endpoints use JWT bearer tokens; login and the local H2 console are the only unauthenticated backend endpoints
+- JWT signing keys are generated at application startup for the local demo, so issued tokens are invalidated by application restart
 - User passwords are stored only as BCrypt password hashes, never as plaintext
 - Demo user data is populated in the local H2 database
 

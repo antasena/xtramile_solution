@@ -1,0 +1,62 @@
+package com.antasena.patient.controller;
+
+import com.antasena.patient.dto.PageResponse;
+import com.antasena.patient.dto.PatientRequest;
+import com.antasena.patient.dto.PatientResponse;
+import com.antasena.patient.dto.PatientUpdateRequest;
+import com.antasena.patient.service.PatientService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/patients")
+public class PatientController {
+
+    private final PatientService patientService;
+
+    public PatientController(PatientService patientService) {
+        this.patientService = patientService;
+    }
+
+    @GetMapping
+    public PageResponse<PatientResponse> search(
+            @RequestParam(required = false) String search,
+            @PageableDefault(size = 10, sort = "lastName", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        return PageResponse.from(patientService.search(search, pageable));
+    }
+
+    @GetMapping("/{pid}")
+    public PatientResponse findByPid(@PathVariable String pid) {
+        return patientService.findByPid(pid);
+    }
+
+    @PostMapping
+    public ResponseEntity<PatientResponse> create(@Valid @RequestBody PatientRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(patientService.create(request));
+    }
+
+    @PutMapping("/{pid}")
+    public PatientResponse update(@PathVariable String pid, @Valid @RequestBody PatientUpdateRequest request) {
+        return patientService.update(pid, request.version(), request.toPatientRequest());
+    }
+
+    @DeleteMapping("/{pid}")
+    public ResponseEntity<Void> delete(@PathVariable String pid) {
+        patientService.delete(pid);
+        return ResponseEntity.noContent().build();
+    }
+}
