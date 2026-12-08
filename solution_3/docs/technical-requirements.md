@@ -48,7 +48,7 @@ Patient Web Application with CRUD operations.
 - Australian states and territories are stored in a lookup table
 - Patient-name search uses case-insensitive prefix matching
 - Patient-name indexes are explicitly created because name search is expected to be heavily used
-- Patient updates use database-backed optimistic locking through a version column
+- Patient and patient-address updates use database-backed optimistic locking through version columns
 - System users can log in using a username and password
 - User passwords are stored only as BCrypt password hashes, never as plaintext
 - Demo user data is populated in the local H2 database

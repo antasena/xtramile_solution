@@ -71,7 +71,7 @@ public class Patient {
     private Instant updatedAt;
 
     @OneToOne(mappedBy = "patient", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, optional = false)
-    private Address address;
+    private PatientAddress address;
 
     protected Patient() {
     }
@@ -168,11 +168,11 @@ public class Patient {
         return updatedAt;
     }
 
-    public Address getAddress() {
+    public PatientAddress getAddress() {
         return address;
     }
 
-    public void setAddress(Address address) {
+    public void setAddress(PatientAddress address) {
         if (this.address != null && this.address != address) {
             this.address.setPatient(null);
         }

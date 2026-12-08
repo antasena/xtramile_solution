@@ -11,11 +11,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.UUID;
 
 @Entity
-@Table(name = "address")
-public class Address {
+@Table(name = "patient_address")
+public class PatientAddress {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -23,7 +24,7 @@ public class Address {
     private UUID id;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "patient_id", nullable = false, unique = true, foreignKey = @ForeignKey(name = "fk_address_patient"))
+    @JoinColumn(name = "patient_id", nullable = false, unique = true, foreignKey = @ForeignKey(name = "fk_patient_address_patient"))
     private Patient patient;
 
     @Column(name = "address_line", nullable = false, length = 255)
@@ -33,16 +34,20 @@ public class Address {
     private String suburb;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "state_code", referencedColumnName = "code", nullable = false, foreignKey = @ForeignKey(name = "fk_address_state"))
+    @JoinColumn(name = "state_code", referencedColumnName = "code", nullable = false, foreignKey = @ForeignKey(name = "fk_patient_address_state"))
     private State state;
 
     @Column(name = "postcode", nullable = false, length = 4)
     private String postcode;
 
-    protected Address() {
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
+    protected PatientAddress() {
     }
 
-    public Address(String addressLine, String suburb, State state, String postcode) {
+    public PatientAddress(String addressLine, String suburb, State state, String postcode) {
         this.addressLine = addressLine;
         this.suburb = suburb;
         this.state = state;
@@ -91,5 +96,9 @@ public class Address {
 
     public void setPostcode(String postcode) {
         this.postcode = postcode;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

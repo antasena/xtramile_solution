@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.antasena.patient.domain.Address;
+import com.antasena.patient.domain.PatientAddress;
 import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.State;
@@ -56,7 +56,7 @@ class SchemaInitializationTest {
                 Gender.FEMALE,
                 "0412345678"
         );
-        Address address = new Address("12 Example Street", "Sydney", state, "2000");
+        PatientAddress address = new PatientAddress("12 Example Street", "Sydney", state, "2000");
         patient.setAddress(address);
 
         entityManager.persist(patient);
@@ -69,11 +69,17 @@ class SchemaInitializationTest {
         assertThat(address.getPatient()).isSameAs(patient);
         assertThat(address.getState().getCode()).isEqualTo("NSW");
         assertThat(patient.getVersion()).isZero();
+        assertThat(address.getVersion()).isZero();
 
         patient.setFirstName("Janet");
         entityManager.flush();
 
         assertThat(patient.getVersion()).isEqualTo(1);
+
+        address.setSuburb("Parramatta");
+        entityManager.flush();
+
+        assertThat(address.getVersion()).isEqualTo(1);
     }
 
     @Test
