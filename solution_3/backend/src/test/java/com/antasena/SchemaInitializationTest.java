@@ -1,0 +1,91 @@
+package com.antasena;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.antasena.patient.domain.Address;
+import com.antasena.patient.domain.Gender;
+import com.antasena.patient.domain.Patient;
+import com.antasena.patient.domain.State;
+import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+
+@SpringBootTest
+class SchemaInitializationTest {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void seedsAustralianStates() {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM state_lookup", Integer.class);
+
+        assertThat(count).isEqualTo(8);
+    }
+
+    @Test
+    void seedsDemoUserWithPasswordHash() {
+        String passwordHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM app_user WHERE username = 'demo'",
+                String.class
+        );
+
+        assertThat(passwordHash).startsWith("$2a$10$");
+        assertThat(passwordHash).isNotEqualTo("Demo123!");
+        assertThat(new BCryptPasswordEncoder().matches("Demo123!", passwordHash)).isTrue();
+    }
+
+    @Test
+    @Transactional
+    void persistsPatientWithAddressAndGeneratedValues() {
+        State state = entityManager.find(State.class, "NSW");
+        Patient patient = new Patient(
+                "P000001",
+                "Jane",
+                "Smith",
+                LocalDate.of(1985, 4, 12),
+                Gender.FEMALE,
+                "0412345678"
+        );
+        Address address = new Address("12 Example Street", "Sydney", state, "2000");
+        patient.setAddress(address);
+
+        entityManager.persist(patient);
+        entityManager.flush();
+
+        assertThat(patient.getId()).isNotNull();
+        assertThat(patient.getCreatedAt()).isNotNull();
+        assertThat(patient.getUpdatedAt()).isNotNull();
+        assertThat(address.getId()).isNotNull();
+        assertThat(address.getPatient()).isSameAs(patient);
+        assertThat(address.getState().getCode()).isEqualTo("NSW");
+    }
+
+    @Test
+    void createsPatientNameSearchIndexes() {
+        Integer count = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM INFORMATION_SCHEMA.INDEXES
+                WHERE TABLE_NAME = 'PATIENT'
+                  AND INDEX_NAME IN (
+                      'IDX_PATIENT_ACTIVE_LAST_NAME',
+                      'IDX_PATIENT_ACTIVE_FIRST_NAME',
+                      'IDX_PATIENT_ACTIVE_NAME_SORT'
+                  )
+                """,
+                Integer.class
+        );
+
+        assertThat(count).isEqualTo(3);
+    }
+}
