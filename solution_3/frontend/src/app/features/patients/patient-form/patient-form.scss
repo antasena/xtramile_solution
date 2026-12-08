@@ -65,12 +65,14 @@ form {
 }
 
 .form-grid {
+  align-items: start;
   display: grid;
   gap: 1.1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 label {
+  align-content: start;
   color: #334155;
   display: grid;
   font-size: 0.87rem;
