@@ -32,7 +32,6 @@ The application will provide:
 ```text
 solution_3/
 ├── README.md
-├── DEVELOPMENT_PLAN.md
 ├── docs/
 │   ├── technical-requirements.md
 │   ├── erd.md
@@ -74,4 +73,3 @@ Detailed design artifacts are maintained in `docs/`:
 - `docs/technical-requirements.md` — functional and technical requirements
 - `docs/erd.md` — database entity relationship diagram, keys, indexes, and seed data
 - `docs/api-contracts.md` — REST API endpoint contracts and payload examples
-- `DEVELOPMENT_PLAN.md` — phased implementation plan and progress
