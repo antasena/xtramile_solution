@@ -36,6 +36,16 @@ The local H2 database is seeded with this demonstration account:
 |---|---|---|
 | `demo` | `Demo123!` | Local demo only; database stores a BCrypt hash |
 
+## Endpoint authentication
+
+Patient and state endpoints require the bearer token returned by login:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+Only `POST /api/auth/login` and the local H2 console are unauthenticated.
+
 ## Patient API
 
 Base path: `/api/patients`
