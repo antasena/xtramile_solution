@@ -48,7 +48,9 @@ Patient Web Application with CRUD operations.
 - Australian states and territories are stored in a lookup table
 - Patient-name search uses case-insensitive prefix matching
 - Patient-name indexes are explicitly created because name search is expected to be heavily used
-- Patient and patient-address updates use database-backed optimistic locking through version columns
+- Patient and patient-address updates use database-backed optimistic locking through JPA `@Version` columns
+- The database version value is incremented automatically whenever the corresponding row is updated
+- Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented
 - System users can log in using a username and password
 - User passwords are stored only as BCrypt password hashes, never as plaintext
 - Demo user data is populated in the local H2 database
