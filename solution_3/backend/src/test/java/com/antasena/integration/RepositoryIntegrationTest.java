@@ -45,13 +45,13 @@ class RepositoryIntegrationTest {
 
     @Test
     void searchesFirstAndLastNamePrefixesCaseInsensitively() {
-        persistPatient("P000111", "Jane", "Smith", RecordStatus.ACTIVE);
-        persistPatient("P000112", "John", "Smithson", RecordStatus.ACTIVE);
-        persistPatient("P000113", "Alice", "Jones", RecordStatus.ACTIVE);
-        persistPatient("P000114", "Samantha", "Smithers", RecordStatus.DELETED);
+        persistPatient("P000111", "QrepJane", "QrepSmith", RecordStatus.ACTIVE);
+        persistPatient("P000112", "John", "QrepSmithson", RecordStatus.ACTIVE);
+        persistPatient("P000113", "QrepAlice", "Jones", RecordStatus.ACTIVE);
+        persistPatient("P000114", "Samantha", "QrepSmithers", RecordStatus.DELETED);
 
         Page<Patient> smithMatches = patientRepository.searchByNamePrefix(
-                "sMi",
+                "qRePsMi",
                 RecordStatus.ACTIVE,
                 PageRequest.of(0, 10, Sort.by("lastName").ascending())
         );
@@ -59,16 +59,16 @@ class RepositoryIntegrationTest {
         assertThat(smithMatches.getTotalElements()).isEqualTo(2);
         assertThat(smithMatches.getContent())
                 .extracting(Patient::getLastName)
-                .containsExactly("Smith", "Smithson");
+                .containsExactly("QrepSmith", "QrepSmithson");
 
         Page<Patient> aliceMatches = patientRepository.searchByNamePrefix(
-                "AL",
+                "qRePaL",
                 RecordStatus.ACTIVE,
                 PageRequest.of(0, 10)
         );
 
         assertThat(aliceMatches.getTotalElements()).isEqualTo(1);
-        assertThat(aliceMatches.getContent().get(0).getFirstName()).isEqualTo("Alice");
+        assertThat(aliceMatches.getContent().get(0).getFirstName()).isEqualTo("QrepAlice");
 
         assertThat(patientRepository.searchByNamePrefix(
                 "%",
@@ -85,7 +85,7 @@ class RepositoryIntegrationTest {
     @Test
     void paginatesOnlyActivePatients() {
         long initiallyActive = patientRepository.count();
-        persistPatient("P000121", "Jane", "Alpha", RecordStatus.ACTIVE);
+        persistPatient("P000121", "Jane", "Aaaalpha", RecordStatus.ACTIVE);
         persistPatient("P000122", "John", "Beta", RecordStatus.ACTIVE);
         persistPatient("P000123", "Alice", "Gamma", RecordStatus.DELETED);
 
@@ -97,7 +97,7 @@ class RepositoryIntegrationTest {
         assertThat(firstPage.getTotalElements()).isEqualTo(initiallyActive + 2);
         assertThat(firstPage.getTotalPages()).isEqualTo((int) (initiallyActive + 2));
         assertThat(firstPage.getContent()).hasSize(1);
-        assertThat(firstPage.getContent().get(0).getLastName()).isEqualTo("Alpha");
+        assertThat(firstPage.getContent().get(0).getLastName()).isEqualTo("Aaaalpha");
     }
 
     @Test

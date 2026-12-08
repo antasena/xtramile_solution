@@ -33,6 +33,21 @@ class SchemaInitializationTest {
     }
 
     @Test
+    void seedsFiftyActiveSamplePatients() {
+        Integer activeCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM patient WHERE record_status = 'ACTIVE'",
+                Integer.class
+        );
+        Integer maxPidNumber = jdbcTemplate.queryForObject(
+                "SELECT MAX(CAST(SUBSTRING(pid, 2) AS INT)) FROM patient WHERE record_status = 'ACTIVE'",
+                Integer.class
+        );
+
+        assertThat(activeCount).isEqualTo(50);
+        assertThat(maxPidNumber).isEqualTo(50);
+    }
+
+    @Test
     void seedsDemoUserWithPasswordHash() {
         String passwordHash = jdbcTemplate.queryForObject(
                 "SELECT password_hash FROM app_user WHERE username = 'demo'",

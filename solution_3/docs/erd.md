@@ -116,6 +116,10 @@ The table is named `APP_USER` rather than `USER` because `USER` is a reserved or
 
 The plaintext password is never stored. It is shown only as local demonstration credential documentation.
 
+## Patient seed data
+
+The local H2 database seeds 50 active sample patients with public identifiers `P000001` through `P000050`. The seed rows exercise pagination, sorting, long-text wrapping, Australian states/postcodes, and case-insensitive normalized-name search. The H2 sequence starts at 51 so newly created patients begin at `P000051`.
+
 ## State lookup seed data
 
 | Code | Name |

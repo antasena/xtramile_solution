@@ -121,7 +121,7 @@ Connection details:
 | Username | `sa` |
 | Password | blank |
 
-The database is seeded with Australian states, the demo user, and sample patient `P000001`.
+The database is seeded with Australian states, the demo user, and 50 active sample patients (`P000001` through `P000050`). The patient seed data exercises pagination, sorting, wrapping, and search behavior. The next generated patient identifier starts at `P000051`.
 
 ## Verification commands
 
