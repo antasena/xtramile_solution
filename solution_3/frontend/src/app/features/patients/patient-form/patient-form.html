@@ -1,0 +1,172 @@
+<main class="form-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Patient Record System</p>
+      <h1>{{ isEditMode ? 'Edit patient' : 'Create patient' }}</h1>
+    </div>
+    <a routerLink="/patients" class="back-link">Back to patients</a>
+  </header>
+
+  <section class="panel">
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">{{ errorMessage() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="state-message">Loading patient...</div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <section class="form-section">
+          <h2>Patient details</h2>
+          <div class="form-grid">
+            <label>
+              <span>First name</span>
+              <input type="text" formControlName="firstName" autocomplete="given-name" />
+              @if (
+                form.controls.firstName.touched && form.controls.firstName.hasError('required')
+              ) {
+                <small class="field-error">First name is required.</small>
+              }
+              @if (
+                form.controls.firstName.touched && form.controls.firstName.hasError('maxlength')
+              ) {
+                <small class="field-error">First name must be 100 characters or fewer.</small>
+              }
+            </label>
+
+            <label>
+              <span>Last name</span>
+              <input type="text" formControlName="lastName" autocomplete="family-name" />
+              @if (form.controls.lastName.touched && form.controls.lastName.hasError('required')) {
+                <small class="field-error">Last name is required.</small>
+              }
+              @if (form.controls.lastName.touched && form.controls.lastName.hasError('maxlength')) {
+                <small class="field-error">Last name must be 100 characters or fewer.</small>
+              }
+            </label>
+
+            <label>
+              <span>Date of birth</span>
+              <input type="date" formControlName="dateOfBirth" />
+              @if (
+                form.controls.dateOfBirth.touched && form.controls.dateOfBirth.hasError('required')
+              ) {
+                <small class="field-error">Date of birth is required.</small>
+              }
+              @if (
+                form.controls.dateOfBirth.touched && form.controls.dateOfBirth.hasError('pastDate')
+              ) {
+                <small class="field-error">Date of birth must be in the past.</small>
+              }
+            </label>
+
+            <label>
+              <span>Gender</span>
+              <select formControlName="gender">
+                <option value="" disabled>Select gender</option>
+                <option value="FEMALE">Female</option>
+                <option value="MALE">Male</option>
+                <option value="OTHER">Other</option>
+              </select>
+              @if (form.controls.gender.touched && form.controls.gender.hasError('required')) {
+                <small class="field-error">Gender is required.</small>
+              }
+            </label>
+
+            <label>
+              <span>Phone number</span>
+              <input
+                type="tel"
+                formControlName="phoneNumber"
+                autocomplete="tel"
+                placeholder="0412345678 or +61412345678"
+              />
+              @if (
+                form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('required')
+              ) {
+                <small class="field-error">Phone number is required.</small>
+              }
+              @if (
+                form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('pattern')
+              ) {
+                <small class="field-error"
+                  >Enter a valid Australian phone number without spaces.</small
+                >
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="form-section" formGroupName="address">
+          <h2>Australian address</h2>
+          @if (statesErrorMessage()) {
+            <div class="error-banner" role="alert">{{ statesErrorMessage() }}</div>
+          }
+          <div class="form-grid">
+            <label class="wide-field">
+              <span>Address</span>
+              <input type="text" formControlName="addressLine" autocomplete="street-address" />
+              @if (
+                form.controls.address.controls.addressLine.touched &&
+                form.controls.address.controls.addressLine.hasError('required')
+              ) {
+                <small class="field-error">Address is required.</small>
+              }
+            </label>
+
+            <label>
+              <span>Suburb</span>
+              <input type="text" formControlName="suburb" />
+              @if (
+                form.controls.address.controls.suburb.touched &&
+                form.controls.address.controls.suburb.hasError('required')
+              ) {
+                <small class="field-error">Suburb is required.</small>
+              }
+            </label>
+
+            <label>
+              <span>State</span>
+              <select formControlName="state">
+                <option value="" disabled>Select state</option>
+                @for (state of states(); track state.code) {
+                  <option [value]="state.code">{{ state.code }} — {{ state.name }}</option>
+                }
+              </select>
+              @if (
+                form.controls.address.controls.state.touched &&
+                form.controls.address.controls.state.hasError('required')
+              ) {
+                <small class="field-error">State is required.</small>
+              }
+            </label>
+
+            <label>
+              <span>Postcode</span>
+              <input type="text" formControlName="postcode" inputmode="numeric" maxlength="4" />
+              @if (
+                form.controls.address.controls.postcode.touched &&
+                form.controls.address.controls.postcode.hasError('required')
+              ) {
+                <small class="field-error">Postcode is required.</small>
+              }
+              @if (
+                form.controls.address.controls.postcode.touched &&
+                form.controls.address.controls.postcode.hasError('pattern')
+              ) {
+                <small class="field-error">Postcode must contain exactly four digits.</small>
+              }
+            </label>
+          </div>
+        </section>
+
+        <footer class="actions">
+          <a routerLink="/patients" class="cancel-button">Cancel</a>
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : isEditMode ? 'Save changes' : 'Create patient' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </section>
+</main>

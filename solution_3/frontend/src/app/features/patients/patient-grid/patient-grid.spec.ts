@@ -108,6 +108,42 @@ describe('PatientGrid', () => {
     request.flush(pageResponse([patient], 1, 11));
   });
 
+  it('confirms and deletes a patient', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 1));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const rowDelete = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Delete',
+    ) as HTMLButtonElement;
+    rowDelete.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Delete patient');
+    expect(element.textContent).toContain('John Doe');
+
+    const confirm = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Delete patient',
+    ) as HTMLButtonElement;
+    confirm.click();
+
+    const deleteRequest = httpMock.expectOne('/api/patients/P000001');
+    expect(deleteRequest.request.method).toBe('DELETE');
+    deleteRequest.flush(null);
+
+    const reloadRequest = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(reloadRequest.request.method).toBe('GET');
+    reloadRequest.flush(pageResponse([], 0, 0));
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Patient P000001 deleted successfully.');
+  });
+
   it('debounces search input and sends the search term to the backend', async () => {
     const fixture = TestBed.createComponent(PatientGrid);
     fixture.detectChanges();

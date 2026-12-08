@@ -3,14 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { Patient } from '../../../core/models/patient.model';
 import { AuthApiService } from '../../../core/services/auth-api.service';
 import { PatientApiService } from '../../../core/services/patient-api.service';
 
+function backendMessage(error: HttpErrorResponse, fallback: string): string {
+  const message = (error.error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' && message.trim() ? message : fallback;
+}
+
 @Component({
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   selector: 'app-patient-grid',
   styleUrl: './patient-grid.scss',
   templateUrl: './patient-grid.html',
@@ -24,6 +29,10 @@ export class PatientGrid {
   protected readonly patients = signal<Patient[]>([]);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
+  protected readonly successMessage = signal('');
+  protected readonly deleteErrorMessage = signal('');
+  protected readonly patientPendingDeletion = signal<Patient | null>(null);
+  protected readonly deleting = signal(false);
   protected readonly page = signal(0);
   protected readonly pageSize = signal(10);
   protected readonly totalElements = signal(0);
@@ -42,6 +51,12 @@ export class PatientGrid {
   });
 
   constructor() {
+    const flashMessage = sessionStorage.getItem('patient.flashMessage');
+    if (flashMessage) {
+      this.successMessage.set(flashMessage);
+      sessionStorage.removeItem('patient.flashMessage');
+    }
+
     this.searchControl.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => this.search());
@@ -69,6 +84,52 @@ export class PatientGrid {
 
   protected nextPage(): void {
     this.goToPage(this.page() + 1);
+  }
+
+  protected requestDelete(patient: Patient): void {
+    this.deleteErrorMessage.set('');
+    this.patientPendingDeletion.set(patient);
+  }
+
+  protected cancelDelete(): void {
+    if (!this.deleting()) {
+      this.patientPendingDeletion.set(null);
+    }
+  }
+
+  protected confirmDelete(): void {
+    const patient = this.patientPendingDeletion();
+    if (!patient || this.deleting()) {
+      return;
+    }
+
+    this.deleting.set(true);
+    this.deleteErrorMessage.set('');
+
+    this.patientApi
+      .delete(patient.pid)
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.patientPendingDeletion.set(null);
+          this.successMessage.set(`Patient ${patient.pid} deleted successfully.`);
+          this.errorMessage.set('');
+
+          if (this.patients().length === 1 && this.page() > 0) {
+            this.page.update((current) => current - 1);
+          }
+          this.loadPatients();
+        },
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 401) {
+            this.authApi.logout();
+            void this.router.navigateByUrl('/login');
+            return;
+          }
+
+          this.deleteErrorMessage.set(backendMessage(error, 'Unable to delete the patient.'));
+        },
+      });
   }
 
   protected logout(): void {
