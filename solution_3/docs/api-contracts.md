@@ -168,7 +168,7 @@ Validation rule: `^(?:\+61|0)[23478]\d{8}$`
 - Search matching the PID format performs a case-insensitive exact PID match
 - Otherwise, search performs a case-insensitive prefix match against first name and last name; SQL wildcard characters are treated as literal search text
 - `DELETED` patients are excluded
-- Pagination and sorting are performed by the database
+- Pagination and sorting are performed by the database for list and name-prefix searches. Exact-PID searches return at most one database row; equivalent page bounds are applied in memory so out-of-range pages return empty content while preserving the correct total count
 
 ## Duplicate patient validation
 

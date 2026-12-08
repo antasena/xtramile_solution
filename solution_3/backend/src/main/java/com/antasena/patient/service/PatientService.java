@@ -62,7 +62,10 @@ public class PatientService {
                     .findByPidIgnoreCaseAndRecordStatus(normalized, RecordStatus.ACTIVE)
                     .map(List::of)
                     .orElseGet(List::of);
-            return new PageImpl<>(matches, pageable, matches.size()).map(mapper::toResponse);
+            List<Patient> pageContent = pageable.isPaged() && pageable.getOffset() >= matches.size()
+                    ? List.of()
+                    : matches;
+            return new PageImpl<>(pageContent, pageable, matches.size()).map(mapper::toResponse);
         }
         return patientRepository.searchByNamePrefix(normalized, RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
     }

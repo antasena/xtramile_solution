@@ -229,6 +229,32 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    void exactPidSearchAppliesPaginationBeyondFirstPage() throws Exception {
+        String token = loginToken();
+
+        mockMvc.perform(get("/api/patients")
+                        .param("search", "P000001")
+                        .param("page", "0")
+                        .param("size", "10")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].pid").value("P000001"));
+
+        mockMvc.perform(get("/api/patients")
+                        .param("search", "P000001")
+                        .param("page", "1")
+                        .param("size", "10")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.content.length()").value(0));
+    }
+
+    @Test
     void paginatesAndSortsPatientSearchResults() throws Exception {
         String token = loginToken();
         ObjectNode alpha = patientRequest("Alpha", "QsortAlpha", "NSW");

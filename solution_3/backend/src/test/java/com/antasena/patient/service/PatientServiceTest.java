@@ -121,6 +121,20 @@ class PatientServiceTest {
     }
 
     @Test
+    void pidSearchReturnsEmptyContentBeyondFirstPage() {
+        Patient patient = patient("P000001");
+        Pageable pageable = PageRequest.of(1, 10);
+        when(patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE))
+                .thenReturn(Optional.of(patient));
+
+        var result = service.search("P000001", pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getTotalPages()).isEqualTo(1);
+        assertThat(result.getContent()).isEmpty();
+    }
+
+    @Test
     void nameSearchUsesTrimmedPrefixLookup() {
         Patient patient = patient("P000001");
         Pageable pageable = PageRequest.of(0, 10);
