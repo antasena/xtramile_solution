@@ -82,6 +82,7 @@ Base path: `/api/patients`
   "dateOfBirth": "1985-04-12",
   "gender": "FEMALE",
   "phoneNumber": "0412345678",
+  "version": 0,
   "address": {
     "addressLine": "12 Example Street",
     "suburb": "Sydney",
@@ -115,6 +116,18 @@ Base path: `/api/patients`
 - Otherwise, search performs a case-insensitive prefix match against first name and last name
 - `DELETED` patients are excluded
 - Pagination and sorting are performed by the database
+
+## Update concurrency
+
+`PUT /api/patients/{pid}` must include the current patient `version` in the request body. If the version does not match the database value, the API returns HTTP `409 Conflict`.
+
+Example update concurrency field:
+
+```json
+{
+  "version": 0
+}
+```
 
 ## Error response
 

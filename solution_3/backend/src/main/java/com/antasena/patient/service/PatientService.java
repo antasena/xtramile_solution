@@ -1,0 +1,158 @@
+package com.antasena.patient.service;
+
+import com.antasena.patient.domain.Gender;
+import com.antasena.patient.domain.Patient;
+import com.antasena.patient.domain.PatientAddress;
+import com.antasena.patient.domain.RecordStatus;
+import com.antasena.patient.domain.State;
+import com.antasena.patient.dto.PatientAddressRequest;
+import com.antasena.patient.dto.PatientRequest;
+import com.antasena.patient.dto.PatientResponse;
+import com.antasena.patient.exception.InvalidStateException;
+import com.antasena.patient.exception.PatientConflictException;
+import com.antasena.patient.exception.PatientNotFoundException;
+import com.antasena.patient.mapper.PatientMapper;
+import com.antasena.patient.repository.PatientRepository;
+import com.antasena.patient.repository.StateRepository;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class PatientService {
+
+    private static final Pattern PID_PATTERN = Pattern.compile("P\\d{6}", Pattern.CASE_INSENSITIVE);
+
+    private final PatientRepository patientRepository;
+    private final StateRepository stateRepository;
+    private final PidGenerator pidGenerator;
+    private final PatientMapper mapper;
+
+    public PatientService(
+            PatientRepository patientRepository,
+            StateRepository stateRepository,
+            PidGenerator pidGenerator,
+            PatientMapper mapper
+    ) {
+        this.patientRepository = patientRepository;
+        this.stateRepository = stateRepository;
+        this.pidGenerator = pidGenerator;
+        this.mapper = mapper;
+    }
+
+    public Page<PatientResponse> search(String search, Pageable pageable) {
+        String normalized = search == null ? "" : search.trim();
+        if (normalized.isEmpty()) {
+            return patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
+        }
+        if (PID_PATTERN.matcher(normalized).matches()) {
+            List<Patient> matches = patientRepository
+                    .findByPidIgnoreCaseAndRecordStatus(normalized, RecordStatus.ACTIVE)
+                    .map(List::of)
+                    .orElseGet(List::of);
+            return new PageImpl<>(matches, pageable, matches.size()).map(mapper::toResponse);
+        }
+        return patientRepository.searchByNamePrefix(normalized, RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
+    }
+
+    public PatientResponse findByPid(String pid) {
+        return patientRepository.findByPidIgnoreCaseAndRecordStatus(pid, RecordStatus.ACTIVE)
+                .map(mapper::toResponse)
+                .orElseThrow(() -> new PatientNotFoundException(pid));
+    }
+
+    @Transactional
+    public PatientResponse create(PatientRequest request) {
+        Patient patient = new Patient(
+                pidGenerator.nextPid(),
+                normalize(request.firstName()),
+                normalize(request.lastName()),
+                request.dateOfBirth(),
+                parseGender(request.gender()),
+                normalize(request.phoneNumber())
+        );
+        patient.setAddress(toAddress(request.address()));
+        return mapper.toResponse(patientRepository.save(patient));
+    }
+
+    @Transactional
+    public PatientResponse update(String pid, Long expectedVersion, PatientRequest request) {
+        if (expectedVersion == null) {
+            throw new IllegalArgumentException("Patient version is required for update");
+        }
+        Patient patient = findActivePatient(pid);
+        if (patient.getVersion() != expectedVersion) {
+            throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
+        }
+
+        patient.setFirstName(normalize(request.firstName()));
+        patient.setLastName(normalize(request.lastName()));
+        patient.setDateOfBirth(request.dateOfBirth());
+        patient.setGender(parseGender(request.gender()));
+        patient.setPhoneNumber(normalize(request.phoneNumber()));
+        applyAddress(patient.getAddress(), request.address());
+
+        try {
+            return mapper.toResponse(patientRepository.saveAndFlush(patient));
+        } catch (OptimisticLockingFailureException ex) {
+            throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
+        }
+    }
+
+    @Transactional
+    public void delete(String pid) {
+        Patient patient = findActivePatient(pid);
+        patient.setRecordStatus(RecordStatus.DELETED);
+        try {
+            patientRepository.saveAndFlush(patient);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
+        }
+    }
+
+    private Patient findActivePatient(String pid) {
+        return patientRepository.findByPidIgnoreCaseAndRecordStatus(pid, RecordStatus.ACTIVE)
+                .orElseThrow(() -> new PatientNotFoundException(pid));
+    }
+
+    private PatientAddress toAddress(PatientAddressRequest request) {
+        return new PatientAddress(
+                normalize(request.addressLine()),
+                normalize(request.suburb()),
+                findState(request.state()),
+                normalize(request.postcode())
+        );
+    }
+
+    private void applyAddress(PatientAddress target, PatientAddressRequest request) {
+        target.setAddressLine(normalize(request.addressLine()));
+        target.setSuburb(normalize(request.suburb()));
+        target.setState(findState(request.state()));
+        target.setPostcode(normalize(request.postcode()));
+    }
+
+    private State findState(String stateCode) {
+        String normalized = normalize(stateCode).toUpperCase(Locale.ROOT);
+        return stateRepository.findById(normalized)
+                .orElseThrow(() -> new InvalidStateException(stateCode));
+    }
+
+    private Gender parseGender(String gender) {
+        try {
+            return Gender.valueOf(normalize(gender).toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid gender: " + gender, ex);
+        }
+    }
+
+    private String normalize(String value) {
+        return value == null ? null : value.trim();
+    }
+}

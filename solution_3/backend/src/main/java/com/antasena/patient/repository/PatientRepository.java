@@ -18,6 +18,9 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     boolean existsByPidIgnoreCase(String pid);
 
+    @Query("SELECT MAX(p.pid) FROM Patient p")
+    String findMaxPid();
+
     @Query("""
             SELECT p
             FROM Patient p
