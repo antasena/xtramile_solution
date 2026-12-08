@@ -29,6 +29,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -78,6 +79,20 @@ class PatientServiceTest {
 
         assertThatThrownBy(() -> service.create(request("Jane", "Smith", "xx")))
                 .isInstanceOf(InvalidStateException.class);
+    }
+
+    @Test
+    void rejectsDuplicatePatientWhenCreating() {
+        LocalDate dateOfBirth = LocalDate.of(1985, 4, 12);
+        when(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
+                eq("Jane"), eq("Smith"), eq(dateOfBirth), eq(RecordStatus.ACTIVE)
+        )).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(request(" Jane ", " Smith ", "NSW")))
+                .isInstanceOf(PatientConflictException.class)
+                .hasMessage("Active patient already exists with the same first name, last name, and date of birth");
+        verify(pidGenerator, never()).nextPid();
+        verify(patientRepository, never()).save(any());
     }
 
     @Test
@@ -135,6 +150,23 @@ class PatientServiceTest {
     }
 
     @Test
+    void rejectsUpdateWhenItWouldDuplicateAnotherPatient() throws Exception {
+        Patient patient = patient("P000001");
+        UUID id = UUID.randomUUID();
+        setId(patient, id);
+        when(patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE))
+                .thenReturn(Optional.of(patient));
+        when(patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
+                eq("Janet"), eq("Jones"), eq(LocalDate.of(1985, 4, 12)), eq(RecordStatus.ACTIVE), eq(id)
+        )).thenReturn(true);
+
+        assertThatThrownBy(() -> service.update("P000001", 0L, request("Janet", "Jones", "NSW")))
+                .isInstanceOf(PatientConflictException.class)
+                .hasMessage("Active patient already exists with the same first name, last name, and date of birth");
+        verify(patientRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void softDeletesActivePatient() {
         Patient patient = patient("P000001");
         when(patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE))
@@ -185,5 +217,12 @@ class PatientServiceTest {
         Field field = Patient.class.getDeclaredField("version");
         field.setAccessible(true);
         field.setLong(patient, version);
+    }
+
+
+    private void setId(Patient patient, UUID id) throws Exception {
+        Field field = Patient.class.getDeclaredField("id");
+        field.setAccessible(true);
+        field.set(patient, id);
     }
 }

@@ -66,6 +66,7 @@ Patient Web Application with CRUD operations.
 - Gender must be one of the supported values
 - State must reference the state lookup table
 - Postcode must contain exactly four digits
+- Duplicate active patients are rejected when trimmed first name, last name, and date of birth match another active patient case-insensitively; the API returns HTTP `409 Conflict`
 
 ## Testing requirements
 

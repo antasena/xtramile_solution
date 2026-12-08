@@ -127,6 +127,16 @@ Base path: `/api/patients`
 - `DELETED` patients are excluded
 - Pagination and sorting are performed by the database
 
+## Duplicate patient validation
+
+Create and update operations reject a patient as a duplicate when the trimmed first name, last name, and date of birth match another `ACTIVE` patient case-insensitively. The API returns HTTP `409 Conflict` with this message:
+
+```text
+Active patient already exists with the same first name, last name, and date of birth
+```
+
+Patients marked `DELETED` do not block creating a new patient with the same demographic details.
+
 ## Update concurrency
 
 `PUT /api/patients/{pid}` must include the current patient `version` in the request body. If the version does not match the database value, the API returns HTTP `409 Conflict`.

@@ -88,6 +88,34 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    void rejectsDuplicatePatientCreation() throws Exception {
+        String token = loginToken();
+        ObjectNode createRequest = patientRequest("Duplicate", "Case", "NSW");
+
+        MvcResult createResult = mockMvc.perform(post("/api/patients")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String pid = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("pid").asText();
+
+        ObjectNode duplicateRequest = patientRequest("duplicate", "CASE", "NSW");
+        mockMvc.perform(post("/api/patients")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(duplicateRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(
+                        "Active patient already exists with the same first name, last name, and date of birth"
+                ));
+
+        mockMvc.perform(delete("/api/patients/{pid}", pid)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void createsSearchesUpdatesAndSoftDeletesPatient() throws Exception {
         String token = loginToken();
         ObjectNode createRequest = patientRequest("Jane", "Smith", "NSW");

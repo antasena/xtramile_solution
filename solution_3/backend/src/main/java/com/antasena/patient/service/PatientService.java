@@ -15,8 +15,10 @@ import com.antasena.patient.exception.PatientNotFoundException;
 import com.antasena.patient.mapper.PatientMapper;
 import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -72,10 +74,14 @@ public class PatientService {
 
     @Transactional
     public PatientResponse create(PatientRequest request) {
+        String firstName = normalize(request.firstName());
+        String lastName = normalize(request.lastName());
+        validateNoDuplicate(firstName, lastName, request.dateOfBirth(), null);
+
         Patient patient = new Patient(
                 pidGenerator.nextPid(),
-                normalize(request.firstName()),
-                normalize(request.lastName()),
+                firstName,
+                lastName,
                 request.dateOfBirth(),
                 parseGender(request.gender()),
                 normalize(request.phoneNumber())
@@ -94,8 +100,12 @@ public class PatientService {
             throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
         }
 
-        patient.setFirstName(normalize(request.firstName()));
-        patient.setLastName(normalize(request.lastName()));
+        String firstName = normalize(request.firstName());
+        String lastName = normalize(request.lastName());
+        validateNoDuplicate(firstName, lastName, request.dateOfBirth(), patient.getId());
+
+        patient.setFirstName(firstName);
+        patient.setLastName(lastName);
         patient.setDateOfBirth(request.dateOfBirth());
         patient.setGender(parseGender(request.gender()));
         patient.setPhoneNumber(normalize(request.phoneNumber()));
@@ -122,6 +132,19 @@ public class PatientService {
     private Patient findActivePatient(String pid) {
         return patientRepository.findByPidIgnoreCaseAndRecordStatus(pid, RecordStatus.ACTIVE)
                 .orElseThrow(() -> new PatientNotFoundException(pid));
+    }
+
+    private void validateNoDuplicate(String firstName, String lastName, LocalDate dateOfBirth, UUID excludeId) {
+        boolean duplicate = excludeId == null
+                ? patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatus(
+                        firstName, lastName, dateOfBirth, RecordStatus.ACTIVE)
+                : patientRepository.existsByFirstNameIgnoreCaseAndLastNameIgnoreCaseAndDateOfBirthAndRecordStatusAndIdNot(
+                        firstName, lastName, dateOfBirth, RecordStatus.ACTIVE, excludeId);
+        if (duplicate) {
+            throw new PatientConflictException(
+                    "Active patient already exists with the same first name, last name, and date of birth"
+            );
+        }
     }
 
     private PatientAddress toAddress(PatientAddressRequest request) {
