@@ -4,6 +4,7 @@ import com.antasena.solution.domain.Patient;
 import com.antasena.solution.domain.PatientIdentifier;
 import com.antasena.solution.domain.PatientLink;
 import com.antasena.solution.domain.RecordStatus;
+import com.antasena.solution.util.Util;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -50,13 +51,14 @@ public class PatientService {
         validatePatientIdentifier(patientIdentifier);
 
         Patient patient = requireExistingPatient(patientIdentifier.patient());
+        String identifierValueNormalized = normalizeIdentifierValue(patientIdentifier);
         Long patientIdentifierId = patientIdentifierIdSequence.incrementAndGet();
         PatientIdentifier savedIdentifier = new PatientIdentifier(
             patientIdentifierId,
             patient,
             patientIdentifier.identifierType(),
             patientIdentifier.identifierValue(),
-            patientIdentifier.identifierValueNormalized(),
+            identifierValueNormalized,
             patientIdentifier.sourceSystem(),
             patientIdentifier.validFrom(),
             patientIdentifier.validTo(),
@@ -98,7 +100,6 @@ public class PatientService {
             patientLinkId,
             firstPatient,
             secondPatient,
-            patientLink.matchScore(),
             patientLink.createdAt() == null ? LocalDateTime.now() : patientLink.createdAt(),
             patientLink.reviewedAt(),
             patientLink.reviewedBy()
@@ -168,9 +169,30 @@ public class PatientService {
         }
         Objects.requireNonNull(patientIdentifier.patient(), "patient is required");
         Objects.requireNonNull(patientIdentifier.identifierType(), "identifierType is required");
+        Objects.requireNonNull(patientIdentifier.identifierType().identifierTypeCode(), "identifierType.identifierTypeCode is required");
         Objects.requireNonNull(patientIdentifier.identifierValue(), "identifierValue is required");
-        Objects.requireNonNull(patientIdentifier.identifierValueNormalized(), "identifierValueNormalized is required");
         Objects.requireNonNull(patientIdentifier.sourceSystem(), "sourceSystem is required");
+        Objects.requireNonNull(patientIdentifier.sourceSystem().sourceSystemCode(), "sourceSystem.sourceSystemCode is required");
+    }
+
+    private String normalizeIdentifierValue(PatientIdentifier patientIdentifier) {
+        String identifierTypeCode = patientIdentifier.identifierType().identifierTypeCode();
+        String identifierValue = patientIdentifier.identifierValue();
+        String normalizedValue;
+        if ("PHONE".equalsIgnoreCase(identifierTypeCode)) {
+            normalizedValue = Util.normalizePhone(identifierValue);
+        } else if ("EMAIL".equalsIgnoreCase(identifierTypeCode)) {
+            normalizedValue = Util.normalizeEmail(identifierValue);
+        } else {
+            normalizedValue = identifierValue.strip();
+            if (normalizedValue.isEmpty()) {
+                normalizedValue = null;
+            }
+        }
+        if (normalizedValue == null) {
+            throw new IllegalArgumentException("identifierValue must not be blank");
+        }
+        return normalizedValue;
     }
 
     private void validatePatientLink(PatientLink patientLink) {

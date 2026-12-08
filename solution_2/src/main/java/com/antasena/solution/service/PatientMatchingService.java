@@ -39,22 +39,25 @@ public class PatientMatchingService {
             exactMatchCount++;
         }
 
+        String normalizedLastName1 = Util.normalizeName(patient1.lastName());
+        String normalizedLastName2 = Util.normalizeName(patient2.lastName());
         boolean firstNameMatches = valuesMatch(
             Util.normalizeName(patient1.firstName()),
             Util.normalizeName(patient2.firstName())
         );
-        boolean lastNameMatches = valuesMatch(
-            Util.normalizeName(patient1.lastName()),
-            Util.normalizeName(patient2.lastName())
-        );
-        if (firstNameMatches) {
-            totalWeight += NAME_COMPONENT_WEIGHT;
-        }
-        if (lastNameMatches) {
-            totalWeight += NAME_COMPONENT_WEIGHT;
-        }
-        if (firstNameMatches && lastNameMatches) {
+        boolean lastNameMatches = valuesMatch(normalizedLastName1, normalizedLastName2);
+        boolean bothSingleNames = normalizedLastName1 == null && normalizedLastName2 == null;
+
+        if (firstNameMatches && (lastNameMatches || bothSingleNames)) {
+            totalWeight += 2 * NAME_COMPONENT_WEIGHT;
             exactMatchCount++;
+        } else {
+            if (firstNameMatches) {
+                totalWeight += NAME_COMPONENT_WEIGHT;
+            }
+            if (lastNameMatches) {
+                totalWeight += NAME_COMPONENT_WEIGHT;
+            }
         }
 
         if (valuesMatch(Util.normalizePhone(input1.phone()), Util.normalizePhone(input2.phone()))) {

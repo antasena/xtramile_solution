@@ -1,3 +1,57 @@
+# Master Patient Index Case
+
+This repository contains a simplified in-memory implementation of a Master Patient Index (MPI) system. It demonstrates patient registration across multiple source systems, identifier normalization, weighted patient matching, and positive links between matching patient records.
+
+## Project Structure
+
+```text
+solution_2/
+├── docs/
+│   └── ERD.png
+├── src/main/java/com/antasena/solution/
+│   ├── domain/      # Patient, identifier, link, and master-data records
+│   ├── service/     # In-memory patient, master-data, and matching services
+│   ├── util/        # Normalization utilities
+│   └── demo/        # Sample data loader and runnable demo application
+├── pom.xml
+└── README.md
+```
+The project intentionally uses in-memory storage. Persistent database access, update/delete lifecycle operations, merge workflows, and a manual review queue are outside the current scope.
+
+## Requirements
+
+- JDK 17 or newer
+- Maven 3.8 or newer if using the Maven build command
+
+Maven is optional because the project has no external runtime dependencies and can also be compiled directly with `javac`.
+
+## How to Run
+
+### Using Maven
+
+```powershell
+mvn compile
+java -cp target/classes com.antasena.solution.demo.DemoApplication
+```
+
+### Using `javac` directly on Windows PowerShell
+
+```powershell
+New-Item -ItemType Directory -Force out | Out-Null
+$sourceFiles = Get-ChildItem -Path src\main\java -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac --release 17 -d out $sourceFiles
+java -cp out com.antasena.solution.demo.DemoApplication
+```
+
+### Using `javac` directly on Linux, macOS, or Git Bash
+
+```bash
+mkdir -p out
+javac --release 17 -d out $(find src/main/java -name "*.java")
+java -cp out com.antasena.solution.demo.DemoApplication
+```
+
+
 ## ERD Master Patient Index
 
 ![Master Patient Index](./docs/ERD.png)
@@ -16,7 +70,7 @@ may represent the same real-world person and are connected using PATIENT_LINK.
 | gender | VARCHAR(20) | Yes | Gender or administrative sex value |
 | record_status | VARCHAR(20) | No | ACTIVE, DELETED, or MERGED |
 | created_at | TIMESTAMP | No | Record creation timestamp |
-| updated_at | TIMESTAMP | No | Last modification timestamp |
+| updated_at | TIMESTAMP | Yes | Last modification timestamp |
 
 It has the following indexes:
 - idx_patient_name (last_name, first_name)
@@ -38,7 +92,7 @@ Links patients to their identifiers.
 | valid_to | DATE | Yes | Null while the identifier remains valid |
 | is_primary | BOOLEAN | No | Whether this is the patient's primary identifier of its type |
 | created_at | TIMESTAMP | No | Record creation timestamp |
-| updated_at | TIMESTAMP | No | Last modification timestamp |
+| updated_at | TIMESTAMP | Yes | Last modification timestamp |
 
 It has the following constraints:
 - UNIQUE(identifier_type_code, identifier_value_normalized, source_system_code)
@@ -47,6 +101,8 @@ It has the following indexes:
 - idx_patient_identifier_patient (patient_id)
 
 The unique constraint also serves as the identifier lookup index.
+
+In the Java implementation, callers supply only the raw identifier value. `PatientService` derives `identifier_value_normalized` before applying the uniqueness rule, so callers cannot accidentally store inconsistent raw and normalized values. Phone values are normalized to digits only, email values are trimmed and lowercased, and other identifier types are currently normalized by trimming surrounding whitespace.
 
 ### 3. IDENTIFIER_TYPE
 
@@ -79,7 +135,6 @@ Links patients to other patients. It represents a positive match between two pat
 | patient_link_id | BIGINT | No | Primary Key; generated surrogate key |
 | patient_id_1 | BIGINT | No | Foreign Key to PATIENT(patient_id); canonically lower patient ID |
 | patient_id_2 | BIGINT | No | Foreign Key to PATIENT(patient_id); canonically higher patient ID |
-| match_score | DECIMAL(4,3) | Yes | Matching confidence from 0.000 to 1.000; null for manual links without a calculated score |
 | created_at | TIMESTAMP | No | Link creation timestamp |
 | reviewed_at | TIMESTAMP | Yes | Timestamp of manual review, if reviewed |
 | reviewed_by | VARCHAR(100) | Yes | External reviewer username or ID; user management is outside this model |
@@ -89,8 +144,8 @@ It has the following indexes:
 - idx_patient_link_patient_2 (patient_id_2)
 
 It has the following constraints:
-- CHECK(match_score BETWEEN 0 AND 1)
 - UNIQUE(patient_id_1, patient_id_2)
+
 
 ## Matching Rule Logic
 
@@ -133,18 +188,23 @@ do not subtract weight in this simplified model.
 
 #### 2. Name — maximum weight 40
 
-First-name and last-name weights are additive.
+For patients with separate first and last names, first-name and last-name weights are additive. A patient whose last name is missing or blank is treated as a single-name patient.
 
 | Comparison result | Weight | Increases exact-match count? |
 |---|---:|---|
 | Both first name and last name match | 40 | Yes |
+| Both patients have single names and their normalized single names match | 40 | Yes |
 | Only first name matches | 20 | No |
 | Only last name matches | 20 | No |
 | Neither component matches | 0 | No |
 
-For this simplified model, the exact-match count for name increases only when
-both first name and last name are present and match. A partial name match still
-contributes weight but does not increase the count.
+The exact-match count for name increases only when the complete logical name
+matches. For a two-part name, this requires both first name and last name to be
+present and match. For a single-name patient, this requires both last names to
+be missing or blank and both normalized first names to match. If exactly one
+patient has a last name, the logical name is not an exact match even when the
+first names match. Partial name matches contribute weight but do not increase
+the count.
 
 #### 3. Phone — maximum weight 15
 
@@ -174,27 +234,18 @@ ELSE RETURN "NO_MATCH"
 means the records are uncertain and require manual review. `NO_MATCH` means
 the records are treated as different patients in this simplified model.
 
-### Stored Match Score
-
-The persisted `PATIENT_LINK.match_score` is the normalized form of the total
-weight:
-
-```
-match_score = total_weight / 100
-```
-
-For example, a total weight of 85 is stored as `0.850`.
-
 ### Examples
 
 | Matching evidence | Total weight | Exact-match count | Decision |
 |---|---:|---:|---|
 | Exact DOB + exact full name + exact phone | 85 | 3 | AUTO_MATCH |
 | Exact DOB + exact full name + exact email | 85 | 3 | AUTO_MATCH |
+| Exact DOB + exact single name + exact phone | 85 | 3 | AUTO_MATCH |
 | Exact DOB + exact full name + exact phone + exact email | 100 | 4 | AUTO_MATCH |
 | One DOB component + exact full name + exact phone + exact email | 80 | 3 | REVIEW |
 | Exact DOB + exact full name | 70 | 2 | REVIEW |
 | Exact full name + exact phone + exact email | 70 | 3 | REVIEW |
 | Exact phone + exact email | 30 | 2 | REVIEW |
 | Exact full name only | 40 | 1 | NO_MATCH |
+| Exact single name only | 40 | 1 | NO_MATCH |
 | Exact DOB only | 30 | 1 | NO_MATCH |

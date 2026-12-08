@@ -17,7 +17,7 @@ public record PatientIdentifier(
         LocalDateTime updatedAt
         ) {
 
-    public PatientIdentifier(Patient patient, IdentifierType identifierType, String identifierValue, String identifierValueNormalized, SourceSystem sourceSystem) {
-        this(null, patient, identifierType, identifierValue, identifierValueNormalized, sourceSystem, null, null, false, LocalDateTime.now(), null);
+    public PatientIdentifier(Patient patient, IdentifierType identifierType, String identifierValue, SourceSystem sourceSystem) {
+        this(null, patient, identifierType, identifierValue, null, sourceSystem, null, null, false, LocalDateTime.now(), null);
     }
 }
