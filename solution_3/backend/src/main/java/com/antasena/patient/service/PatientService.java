@@ -3,6 +3,7 @@ package com.antasena.patient.service;
 import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.PatientAddress;
+import com.antasena.patient.domain.PidFormat;
 import com.antasena.patient.domain.RecordStatus;
 import com.antasena.patient.domain.State;
 import com.antasena.patient.dto.PatientAddressRequest;
@@ -16,19 +17,17 @@ import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class PatientService {
-
-    private static final Pattern PID_PATTERN = Pattern.compile("P\\d{6}", Pattern.CASE_INSENSITIVE);
 
     private final PatientRepository patientRepository;
     private final StateRepository stateRepository;
@@ -48,11 +47,11 @@ public class PatientService {
     }
 
     public Page<PatientResponse> search(String search, Pageable pageable) {
-        String normalized = search == null ? "" : search.trim();
+        String normalized = StringUtils.trimWhitespace(search == null ? "" : search);
         if (normalized.isEmpty()) {
             return patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
         }
-        if (PID_PATTERN.matcher(normalized).matches()) {
+        if (PidFormat.PATTERN.matcher(normalized).matches()) {
             List<Patient> matches = patientRepository
                     .findByPidIgnoreCaseAndRecordStatus(normalized, RecordStatus.ACTIVE)
                     .map(List::of)
@@ -153,6 +152,6 @@ public class PatientService {
     }
 
     private String normalize(String value) {
-        return value == null ? null : value.trim();
+        return StringUtils.trimWhitespace(value);
     }
 }
