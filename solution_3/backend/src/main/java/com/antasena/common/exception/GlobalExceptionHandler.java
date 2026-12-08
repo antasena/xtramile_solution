@@ -4,11 +4,15 @@ import com.antasena.auth.exception.InvalidCredentialsException;
 import com.antasena.patient.exception.InvalidStateException;
 import com.antasena.patient.exception.PatientConflictException;
 import com.antasena.patient.exception.PatientNotFoundException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,12 +40,35 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ErrorResponse> unreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        String message = isLocalDateFormatFailure(ex)
+                ? "dateOfBirth must use date format yyyy-MM-dd"
+                : "Malformed JSON request";
+        return error(HttpStatus.BAD_REQUEST, message, request);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorResponse> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + " " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
         return error(HttpStatus.BAD_REQUEST, message, request);
+    }
+
+    private boolean isLocalDateFormatFailure(HttpMessageNotReadableException ex) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof InvalidFormatException invalidFormat
+                    && LocalDate.class.isAssignableFrom(invalidFormat.getTargetType())) {
+                return true;
+            }
+            if (cause instanceof DateTimeParseException) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     private ResponseEntity<ErrorResponse> error(HttpStatus status, String message, HttpServletRequest request) {

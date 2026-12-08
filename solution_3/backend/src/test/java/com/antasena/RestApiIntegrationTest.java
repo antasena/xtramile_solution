@@ -76,6 +76,19 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    void rejectsInvalidDateOfBirthFormat() throws Exception {
+        ObjectNode patient = patientRequest("Jane", "Smith", "NSW");
+        patient.put("dateOfBirth", "12/04/1985");
+
+        mockMvc.perform(post("/api/patients")
+                        .header("Authorization", "Bearer " + loginToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(patient)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("dateOfBirth must use date format yyyy-MM-dd"));
+    }
+
+    @Test
     void rejectsInvalidAustralianPhoneNumber() throws Exception {
         ObjectNode patient = patientRequest("Jane", "Smith", "NSW");
         patient.put("phoneNumber", "123");

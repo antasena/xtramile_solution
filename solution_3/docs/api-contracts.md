@@ -82,6 +82,14 @@ Base path: `/api/patients`
 }
 ```
 
+### Date-of-birth validation
+
+`dateOfBirth` must use ISO format `yyyy-MM-dd`, for example `1985-04-12`. Invalid date formats return HTTP `400` with this message:
+
+```text
+dateOfBirth must use date format yyyy-MM-dd
+```
+
 ### Phone number validation
 
 `phoneNumber` must be an Australian number without spaces or punctuation:
