@@ -1,0 +1,133 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { PageResponse } from '../../../core/models/page.model';
+import { Patient } from '../../../core/models/patient.model';
+import { PatientGrid } from './patient-grid';
+
+const patient: Patient = {
+  pid: 'P000001',
+  firstName: 'John',
+  lastName: 'Doe',
+  dateOfBirth: '1985-04-12',
+  gender: 'MALE',
+  phoneNumber: '+61412345000',
+  version: 0,
+  address: {
+    addressLine: '1 Example Street',
+    suburb: 'Sydney',
+    state: 'NSW',
+    postcode: '2000',
+  },
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+};
+
+function pageResponse(
+  content: Patient[],
+  page = 0,
+  totalElements = content.length,
+): PageResponse<Patient> {
+  return {
+    content,
+    page,
+    size: 10,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 10),
+    first: page === 0,
+    last: page >= Math.ceil(totalElements / 10) - 1,
+    sort: 'lastName,asc',
+  };
+}
+
+describe('PatientGrid', () => {
+  let httpMock: HttpTestingController;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('xtramile.accessToken', 'test-token');
+    await TestBed.configureTestingModule({
+      imports: [PatientGrid],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
+
+  it('loads and displays patients from the backend', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('page')).toBe('0');
+    expect(request.request.params.get('size')).toBe('10');
+    expect(request.request.params.get('sort')).toBe('lastName,asc');
+    request.flush(pageResponse([patient], 0, 1));
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('P000001');
+    expect(text).toContain('John Doe');
+    expect(text).toContain('+61412345000');
+    expect(text).toContain('1 patient found');
+  });
+
+  it('shows an empty state when no patients match', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock.expectOne((candidate) => candidate.url === '/api/patients').flush(pageResponse([]));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No patients found');
+  });
+
+  it('requests the next server-side page', () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 11));
+    fixture.detectChanges();
+
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    const next = buttons.find(
+      (button) => button.textContent?.trim() === 'Next',
+    ) as HTMLButtonElement;
+    next.click();
+
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('page')).toBe('1');
+    request.flush(pageResponse([patient], 1, 11));
+  });
+
+  it('debounces search input and sends the search term to the backend', async () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient]));
+    fixture.detectChanges();
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[type="search"]',
+    )!;
+    input.value = 'Smith';
+    input.dispatchEvent(new Event('input'));
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
+    expect(request.request.params.get('search')).toBe('Smith');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush(pageResponse([], 0, 0));
+  });
+});
