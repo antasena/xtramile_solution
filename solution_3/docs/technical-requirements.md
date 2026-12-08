@@ -43,6 +43,7 @@ Patient Web Application with CRUD operations.
 
 - Database patient identifiers use UUID values
 - Public patient identifiers (`PID`) are generated using a database sequence for atomic, concurrency-safe allocation
+- PID prefix and digit width are configurable through application configuration; the same configuration drives generation and search-format detection
 - `record_status` supports `ACTIVE` and `DELETED`
 - Delete is implemented as a soft delete
 - Deleted patients are excluded from normal patient queries
@@ -69,3 +70,16 @@ Patient Web Application with CRUD operations.
 - Unit tests for the service layer
 - Tests for the REST API layer
 - H2-backed repository integration tests
+
+## Patient PID configuration
+
+The public PID format is configured in `application.yml`:
+
+```yaml
+patient:
+  pid:
+    prefix: P
+    digits: 6
+```
+
+With these defaults, generated identifiers have the form `P000001`. Configuration changes affect both PID generation and PID search-pattern detection, preventing inconsistent behavior.

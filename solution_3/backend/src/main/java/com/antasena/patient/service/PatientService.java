@@ -1,9 +1,9 @@
 package com.antasena.patient.service;
 
+import com.antasena.patient.config.PatientPidProperties;
 import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.PatientAddress;
-import com.antasena.patient.domain.PidFormat;
 import com.antasena.patient.domain.RecordStatus;
 import com.antasena.patient.domain.State;
 import com.antasena.patient.dto.PatientAddressRequest;
@@ -33,17 +33,20 @@ public class PatientService {
     private final StateRepository stateRepository;
     private final PidGenerator pidGenerator;
     private final PatientMapper mapper;
+    private final PatientPidProperties pidProperties;
 
     public PatientService(
             PatientRepository patientRepository,
             StateRepository stateRepository,
             PidGenerator pidGenerator,
-            PatientMapper mapper
+            PatientMapper mapper,
+            PatientPidProperties pidProperties
     ) {
         this.patientRepository = patientRepository;
         this.stateRepository = stateRepository;
         this.pidGenerator = pidGenerator;
         this.mapper = mapper;
+        this.pidProperties = pidProperties;
     }
 
     public Page<PatientResponse> search(String search, Pageable pageable) {
@@ -51,7 +54,7 @@ public class PatientService {
         if (normalized.isEmpty()) {
             return patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
         }
-        if (PidFormat.PATTERN.matcher(normalized).matches()) {
+        if (pidProperties.pattern().matcher(normalized).matches()) {
             List<Patient> matches = patientRepository
                     .findByPidIgnoreCaseAndRecordStatus(normalized, RecordStatus.ACTIVE)
                     .map(List::of)

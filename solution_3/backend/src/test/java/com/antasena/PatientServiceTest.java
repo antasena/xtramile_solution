@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.antasena.patient.config.PatientPidProperties;
 import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.PatientAddress;
@@ -53,7 +54,7 @@ class PatientServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PatientService(patientRepository, stateRepository, pidGenerator, new PatientMapper());
+        service = new PatientService(patientRepository, stateRepository, pidGenerator, new PatientMapper(), new PatientPidProperties());
     }
 
     @Test
