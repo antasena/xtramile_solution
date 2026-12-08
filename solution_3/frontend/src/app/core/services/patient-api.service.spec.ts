@@ -57,7 +57,7 @@ describe('PatientApiService', () => {
     const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
     expect(request.request.params.get('page')).toBe('0');
     expect(request.request.params.get('size')).toBe('10');
-    expect(request.request.params.get('sort')).toBe('lastName,asc');
+    expect(request.request.params.get('sort')).toBe('pid,asc');
     expect(request.request.params.has('search')).toBe(false);
     request.flush({});
   });

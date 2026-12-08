@@ -42,7 +42,7 @@ export class PatientGrid {
   protected readonly pageSize = signal(10);
   protected readonly totalElements = signal(0);
   protected readonly totalPages = signal(0);
-  protected readonly sortField = signal<PatientSortField>('name');
+  protected readonly sortField = signal<PatientSortField>('pid');
   protected readonly sortDirection = signal<SortDirection>('asc');
 
   protected readonly visiblePages = computed(() => {

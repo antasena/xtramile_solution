@@ -42,7 +42,7 @@ public class PatientController {
     @GetMapping
     public PageResponse<PatientResponse> search(
             @RequestParam(required = false) String search,
-            @PageableDefault(size = 10, sort = "lastName", direction = Sort.Direction.ASC) Pageable pageable
+            @PageableDefault(size = 10, sort = "pid", direction = Sort.Direction.ASC) Pageable pageable
     ) {
         validateSort(pageable.getSort());
         return PageResponse.from(patientService.search(search, pageable));

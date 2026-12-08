@@ -37,7 +37,7 @@ function pageResponse(
     totalPages: Math.ceil(totalElements / 10),
     first: page === 0,
     last: page >= Math.ceil(totalElements / 10) - 1,
-    sort: ['lastName,asc'],
+    sort: ['pid,asc'],
   };
 }
 
@@ -67,7 +67,7 @@ describe('PatientGrid', () => {
     const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
     expect(request.request.params.get('page')).toBe('0');
     expect(request.request.params.get('size')).toBe('10');
-    expect(request.request.params.getAll('sort')).toEqual(['lastName,asc', 'firstName,asc']);
+    expect(request.request.params.getAll('sort')).toEqual(['pid,asc']);
     request.flush(pageResponse([patient], 0, 1));
     fixture.detectChanges();
 

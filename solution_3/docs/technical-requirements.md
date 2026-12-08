@@ -85,7 +85,8 @@ The entity synchronizes the key columns when names are assigned and during JPA p
 ## Frontend behavior
 
 - Patient grid data is server-side paginated and sorted
-- Sortable grid columns are PID, patient name, and date of birth; name sorting uses last name followed by first name
+- The default patient-grid and API sort is PID ascending
+- Sortable grid columns are PID, patient name, and date of birth; name sorting uses last name followed by first name when the name column is selected
 - Patient API sorting is restricted to the supported properties `pid`, `firstName`, `lastName`, and `dateOfBirth`; unsupported properties return HTTP `400`
 - Users can select page sizes of 5, 10, 20, or 50 rows and can jump directly to a valid page number
 - Patient names are displayed as first name followed by last name

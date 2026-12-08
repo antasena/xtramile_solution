@@ -188,6 +188,18 @@ class RestApiIntegrationTest {
     }
 
     @Test
+    void defaultsPatientSortToPidAscending() throws Exception {
+        mockMvc.perform(get("/api/patients")
+                        .param("page", "0")
+                        .param("size", "5")
+                        .header("Authorization", "Bearer " + loginToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sort[0]").value("pid,asc"))
+                .andExpect(jsonPath("$.content[0].pid").value("P000001"))
+                .andExpect(jsonPath("$.content[1].pid").value("P000002"));
+    }
+
+    @Test
     void rejectsUnsupportedPatientSortProperty() throws Exception {
         mockMvc.perform(get("/api/patients")
                         .param("sort", "phoneNumber,asc")

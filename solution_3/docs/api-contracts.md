@@ -65,7 +65,7 @@ Base path: `/api/patients`
 | `page` | Zero-based page index | `0` |
 | `size` | Number of rows per page | `20` |
 | `search` | PID exact search or first/last-name prefix search | `smith` |
-| `sort` | Sort property and direction; repeat the parameter for compound sorting. Supported properties are `pid`, `firstName`, `lastName`, and `dateOfBirth` | `sort=lastName,asc&sort=firstName,asc` |
+| `sort` | Sort property and direction; repeat the parameter for compound sorting. Supported properties are `pid`, `firstName`, `lastName`, and `dateOfBirth`. Defaults to `pid,asc` when omitted | `sort=lastName,asc&sort=firstName,asc` |
 
 The patient grid uses compound sorting for the name column:
 
