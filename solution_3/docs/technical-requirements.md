@@ -1,0 +1,67 @@
+# Technical Requirements
+
+## Application
+
+Patient Web Application with CRUD operations.
+
+## Technology stack
+
+- Java 17+
+- Spring Boot 3.x
+- Spring Data JPA
+- Spring REST API
+- Maven
+- H2 local database
+- Angular
+- Server-side pagination
+
+## Patient fields
+
+- PID — unique patient identity
+- First name
+- Last name
+- Date of birth
+- Gender
+- Phone number
+- Australian address
+  - Address
+  - Suburb
+  - State
+  - Postcode
+
+## Required features
+
+- Grid displaying patient data
+- Create patient
+- Update patient
+- Delete patient
+- Search by PID or patient name
+- Server-side pagination
+- User login using populated demonstration credentials
+
+## Additional design decisions
+
+- Database patient identifiers use UUID values
+- `record_status` supports `ACTIVE` and `DELETED`
+- Delete is implemented as a soft delete
+- Deleted patients are excluded from normal patient queries
+- Australian states and territories are stored in a lookup table
+- Patient-name search uses case-insensitive prefix matching
+- Patient-name indexes are explicitly created because name search is expected to be heavily used
+- System users can log in using a username and password
+- User passwords are stored only as BCrypt password hashes, never as plaintext
+- Demo user data is populated in the local H2 database
+
+## Validation
+
+- Required patient demographic fields must be present
+- Date of birth must be in the past
+- Gender must be one of the supported values
+- State must reference the state lookup table
+- Postcode must contain exactly four digits
+
+## Testing requirements
+
+- Unit tests for the service layer
+- Tests for the REST API layer
+- H2-backed repository integration tests

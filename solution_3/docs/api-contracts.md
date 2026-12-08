@@ -1,0 +1,129 @@
+# API Contracts
+
+## Authentication API
+
+Base path: `/api/auth`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/login` | Authenticate a system user and return an access token |
+
+### Login request
+
+```json
+{
+  "username": "demo",
+  "password": "Demo123!"
+}
+```
+
+### Login response
+
+```json
+{
+  "accessToken": "jwt-token-value",
+  "tokenType": "Bearer",
+  "expiresIn": 3600,
+  "username": "demo"
+}
+```
+
+### Demo user
+
+The local H2 database is seeded with this demonstration account:
+
+| Username | Password | Notes |
+|---|---|---|
+| `demo` | `Demo123!` | Local demo only; database stores a BCrypt hash |
+
+## Patient API
+
+Base path: `/api/patients`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/patients?page=0&size=10&sort=lastName,asc&search=smith` | Search and paginate active patients |
+| `GET` | `/api/patients/{pid}` | Retrieve one active patient |
+| `POST` | `/api/patients` | Create patient |
+| `PUT` | `/api/patients/{pid}` | Update patient |
+| `DELETE` | `/api/patients/{pid}` | Soft-delete patient |
+
+## State lookup API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/states` | Retrieve Australian state lookup values |
+
+## Patient request
+
+```json
+{
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "dateOfBirth": "1985-04-12",
+  "gender": "FEMALE",
+  "phoneNumber": "0412345678",
+  "address": {
+    "addressLine": "12 Example Street",
+    "suburb": "Sydney",
+    "state": "NSW",
+    "postcode": "2000"
+  }
+}
+```
+
+## Patient response
+
+```json
+{
+  "pid": "P000001",
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "dateOfBirth": "1985-04-12",
+  "gender": "FEMALE",
+  "phoneNumber": "0412345678",
+  "address": {
+    "addressLine": "12 Example Street",
+    "suburb": "Sydney",
+    "state": "NSW",
+    "postcode": "2000"
+  },
+  "createdAt": "2026-12-08T10:15:30Z",
+  "updatedAt": "2026-12-08T10:15:30Z"
+}
+```
+
+## Paginated patient response
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 10,
+  "totalElements": 0,
+  "totalPages": 0,
+  "first": true,
+  "last": true,
+  "sort": "lastName,asc"
+}
+```
+
+## Search behavior
+
+- Blank search returns active patients with pagination
+- Search matching the PID format performs a case-insensitive exact PID match
+- Otherwise, search performs a case-insensitive prefix match against first name and last name
+- `DELETED` patients are excluded
+- Pagination and sorting are performed by the database
+
+## Error response
+
+```json
+{
+  "timestamp": "2026-12-08T10:15:30Z",
+  "status": 404,
+  "error": "Not Found",
+  "message": "Patient not found: P000001",
+  "path": "/api/patients/P000001"
+}
+```
