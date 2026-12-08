@@ -83,6 +83,14 @@ class SchemaInitializationTest {
     }
 
     @Test
+    void createsPatientPidSequence() {
+        Long first = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
+        Long second = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
+
+        assertThat(second).isEqualTo(first + 1);
+    }
+
+    @Test
     void createsPatientNameSearchIndexes() {
         Integer count = jdbcTemplate.queryForObject(
                 """

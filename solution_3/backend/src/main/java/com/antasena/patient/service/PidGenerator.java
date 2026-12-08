@@ -1,20 +1,21 @@
 package com.antasena.patient.service;
 
-import com.antasena.patient.repository.PatientRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PidGenerator {
 
-    private final PatientRepository patientRepository;
+    private static final String NEXT_PID_QUERY = "VALUES NEXT VALUE FOR patient_pid_seq";
 
-    public PidGenerator(PatientRepository patientRepository) {
-        this.patientRepository = patientRepository;
+    private final JdbcTemplate jdbcTemplate;
+
+    public PidGenerator(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    public synchronized String nextPid() {
-        String maxPid = patientRepository.findMaxPid();
-        int next = maxPid == null ? 1 : Integer.parseInt(maxPid.substring(1)) + 1;
+    public String nextPid() {
+        Long next = jdbcTemplate.queryForObject(NEXT_PID_QUERY, Long.class);
         return "P%06d".formatted(next);
     }
 }

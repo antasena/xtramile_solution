@@ -1,3 +1,5 @@
+CREATE SEQUENCE IF NOT EXISTS patient_pid_seq START WITH 1 INCREMENT BY 1;
+
 MERGE INTO state_lookup (code, name) KEY(code) VALUES ('NSW', 'New South Wales');
 MERGE INTO state_lookup (code, name) KEY(code) VALUES ('VIC', 'Victoria');
 MERGE INTO state_lookup (code, name) KEY(code) VALUES ('QLD', 'Queensland');

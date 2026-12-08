@@ -42,6 +42,7 @@ Patient Web Application with CRUD operations.
 ## Additional design decisions
 
 - Database patient identifiers use UUID values
+- Public patient identifiers (`PID`) are generated using a database sequence for atomic, concurrency-safe allocation
 - `record_status` supports `ACTIVE` and `DELETED`
 - Delete is implemented as a soft delete
 - Deleted patients are excluded from normal patient queries

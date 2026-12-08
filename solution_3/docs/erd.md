@@ -60,6 +60,14 @@ erDiagram
 | `APP_USER` | `id` | UUID surrogate primary key |
 | `APP_USER` | `username` | Unique login identifier |
 
+## Database sequences
+
+| Sequence | Purpose |
+|---|---|
+| `patient_pid_seq` | Allocates numeric values for public patient identifiers such as `P000001`; sequence allocation is atomic and concurrency-safe |
+
+Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values.
+
 ## Patient name-search indexes
 
 ```sql
