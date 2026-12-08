@@ -21,3 +21,6 @@ Thumbs.db
 
 # Local working notes
 DEVELOPMENT_PLAN.md
+
+# Local Thunder Client environment
+thunder-client.env

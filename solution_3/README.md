@@ -36,8 +36,7 @@ solution_3/
 ├── docs/
 │   ├── technical-requirements.md
 │   ├── erd.md
-│   ├── api-contracts.md
-│   └── thunder-client.env
+│   └── api-contracts.md
 ├── backend/
 │   ├── pom.xml
 │   ├── mvnw
@@ -146,16 +145,6 @@ Frontend production build:
 cd frontend
 npm run build
 ```
-
-## HTTP client environment
-
-A Thunder Client-compatible environment file is available at:
-
-```text
-docs/thunder-client.env
-```
-
-It defines the local API base URL, seeded PID, demo credentials, and an empty `accessToken` variable.
 
 ## Documentation
 
