@@ -1,6 +1,6 @@
 ## ERD Master Patient Index
 
-![Master Patient Index](./ERD.png)
+![Master Patient Index](./docs/ERD.png)
 
 ### 1. PATIENT
 
