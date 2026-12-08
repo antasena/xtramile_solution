@@ -73,6 +73,7 @@ class RepositoryIntegrationTest {
 
     @Test
     void paginatesOnlyActivePatients() {
+        long initiallyActive = patientRepository.count();
         persistPatient("P000121", "Jane", "Alpha", RecordStatus.ACTIVE);
         persistPatient("P000122", "John", "Beta", RecordStatus.ACTIVE);
         persistPatient("P000123", "Alice", "Gamma", RecordStatus.DELETED);
@@ -82,8 +83,8 @@ class RepositoryIntegrationTest {
                 PageRequest.of(0, 1, Sort.by("lastName").ascending())
         );
 
-        assertThat(firstPage.getTotalElements()).isEqualTo(2);
-        assertThat(firstPage.getTotalPages()).isEqualTo(2);
+        assertThat(firstPage.getTotalElements()).isEqualTo(initiallyActive + 2);
+        assertThat(firstPage.getTotalPages()).isEqualTo((int) (initiallyActive + 2));
         assertThat(firstPage.getContent()).hasSize(1);
         assertThat(firstPage.getContent().get(0).getLastName()).isEqualTo("Alpha");
     }

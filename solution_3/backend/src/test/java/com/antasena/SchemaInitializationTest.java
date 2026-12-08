@@ -49,7 +49,7 @@ class SchemaInitializationTest {
     void persistsPatientWithAddressAndGeneratedValues() {
         State state = entityManager.find(State.class, "NSW");
         Patient patient = new Patient(
-                "P000001",
+                "P000901",
                 "Jane",
                 "Smith",
                 LocalDate.of(1985, 4, 12),

@@ -1,4 +1,4 @@
-CREATE SEQUENCE IF NOT EXISTS patient_pid_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS patient_pid_seq START WITH 2 INCREMENT BY 1;
 
 MERGE INTO state_lookup (code, name) KEY(code) VALUES ('NSW', 'New South Wales');
 MERGE INTO state_lookup (code, name) KEY(code) VALUES ('VIC', 'Victoria');
@@ -16,4 +16,28 @@ MERGE INTO app_user (id, username, password_hash, enabled, created_at, updated_a
     TRUE,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+);
+
+MERGE INTO patient (id, pid, first_name, last_name, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+    UUID '8f14e45f-ceea-4a96-9a36-5f2a4f3f1001',
+    'P000001',
+    'John',
+    'Doe',
+    DATE '1980-01-15',
+    'MALE',
+    '0412345000',
+    'ACTIVE',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+);
+
+MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+    UUID '8f14e45f-ceea-4a96-9a36-5f2a4f3f2001',
+    UUID '8f14e45f-ceea-4a96-9a36-5f2a4f3f1001',
+    '1 Example Street',
+    'Sydney',
+    'NSW',
+    '2000',
+    0
 );
