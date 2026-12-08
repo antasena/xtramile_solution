@@ -65,7 +65,7 @@ Base path: `/api/patients`
 | `page` | Zero-based page index | `0` |
 | `size` | Number of rows per page | `20` |
 | `search` | PID exact search or first/last-name prefix search | `smith` |
-| `sort` | Sort property and direction; repeat the parameter for compound sorting | `sort=lastName,asc&sort=firstName,asc` |
+| `sort` | Sort property and direction; repeat the parameter for compound sorting. Supported properties are `pid`, `firstName`, `lastName`, and `dateOfBirth` | `sort=lastName,asc&sort=firstName,asc` |
 
 The patient grid uses compound sorting for the name column:
 
@@ -79,6 +79,8 @@ Single-column sorting examples:
 GET /api/patients?page=0&size=10&sort=pid,asc
 GET /api/patients?page=0&size=10&sort=dateOfBirth,desc
 ```
+
+Unsupported sort properties return HTTP `400 Bad Request`.
 
 ## State lookup API
 
@@ -154,15 +156,17 @@ Validation rule: `^(?:\+61|0)[23478]\d{8}$`
   "totalPages": 0,
   "first": true,
   "last": true,
-  "sort": "lastName,asc"
+  "sort": ["lastName,asc"]
 }
 ```
+
+`sort` is an array using the same `property,direction` representation accepted by the query parameter. Compound name sorting is represented as multiple entries, for example `["lastName,asc", "firstName,asc"]`.
 
 ## Search behavior
 
 - Blank search returns active patients with pagination
 - Search matching the PID format performs a case-insensitive exact PID match
-- Otherwise, search performs a case-insensitive prefix match against first name and last name
+- Otherwise, search performs a case-insensitive prefix match against first name and last name; SQL wildcard characters are treated as literal search text
 - `DELETED` patients are excluded
 - Pagination and sorting are performed by the database
 

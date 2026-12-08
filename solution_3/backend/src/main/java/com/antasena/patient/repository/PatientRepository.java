@@ -1,6 +1,7 @@
 package com.antasena.patient.repository;
 
 import com.antasena.patient.domain.Patient;
+import com.antasena.patient.domain.PatientNameNormalizer;
 import com.antasena.patient.domain.RecordStatus;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -34,18 +35,30 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             UUID id
     );
 
+    default Page<Patient> searchByNamePrefix(String prefix, RecordStatus recordStatus, Pageable pageable) {
+        return searchByNamePattern(toPrefixPattern(prefix), recordStatus, pageable);
+    }
+
     @Query("""
             SELECT p
             FROM Patient p
             WHERE p.recordStatus = :recordStatus
               AND (
-                   LOWER(p.firstName) LIKE LOWER(CONCAT(:prefix, '%'))
-                OR LOWER(p.lastName) LIKE LOWER(CONCAT(:prefix, '%'))
+                   p.firstNameKey LIKE :pattern ESCAPE '!'
+                OR p.lastNameKey LIKE :pattern ESCAPE '!'
               )
             """)
-    Page<Patient> searchByNamePrefix(
-            @Param("prefix") String prefix,
+    Page<Patient> searchByNamePattern(
+            @Param("pattern") String pattern,
             @Param("recordStatus") RecordStatus recordStatus,
             Pageable pageable
     );
+
+    private static String toPrefixPattern(String prefix) {
+        return PatientNameNormalizer.normalize(prefix)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_")
+                + "%";
+    }
 }

@@ -25,8 +25,8 @@ import java.util.UUID;
         name = "patient",
         uniqueConstraints = @UniqueConstraint(name = "uk_patient_pid", columnNames = "pid"),
         indexes = {
-                @Index(name = "idx_patient_active_last_name", columnList = "record_status,last_name"),
-                @Index(name = "idx_patient_active_first_name", columnList = "record_status,first_name"),
+                @Index(name = "idx_patient_active_last_name_key", columnList = "record_status,last_name_key"),
+                @Index(name = "idx_patient_active_first_name_key", columnList = "record_status,first_name_key"),
                 @Index(name = "idx_patient_active_name_sort", columnList = "record_status,last_name,first_name"),
                 @Index(name = "idx_patient_identity_lookup", columnList = "record_status,last_name_key,first_name_key,date_of_birth")
         }

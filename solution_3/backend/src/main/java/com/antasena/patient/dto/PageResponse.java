@@ -1,6 +1,7 @@
 package com.antasena.patient.dto;
 
 import java.util.List;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 
 public record PageResponse<T>(
@@ -11,7 +12,7 @@ public record PageResponse<T>(
         int totalPages,
         boolean first,
         boolean last,
-        String sort
+        List<String> sort
 ) {
     public static <T> PageResponse<T> from(Page<T> page) {
         return new PageResponse<>(
@@ -22,7 +23,10 @@ public record PageResponse<T>(
                 page.getTotalPages(),
                 page.isFirst(),
                 page.isLast(),
-                page.getSort().toString()
+                page.getSort().stream()
+                        .map(order -> order.getProperty() + ","
+                                + order.getDirection().name().toLowerCase(Locale.ROOT))
+                        .toList()
         );
     }
 }

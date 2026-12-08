@@ -150,6 +150,81 @@ describe('PatientForm', () => {
     expect(sessionStorage.getItem('patient.flashMessage')).toBe('Patient updated successfully.');
   });
 
+  it('rejects whitespace-only text before submitting', async () => {
+    await configure();
+    const fixture = TestBed.createComponent(PatientForm);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/states').flush(states);
+
+    const value = validFormValue();
+    value.firstName = '   ';
+    value.address.addressLine = '	';
+    (fixture.componentInstance as any).form.patchValue(value);
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[type="submit"]')!
+      .click();
+    fixture.detectChanges();
+
+    httpMock.expectNone('/api/patients');
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('First name is required.');
+    expect(text).toContain('Address is required.');
+  });
+
+  it('displays maximum-length validation feedback', async () => {
+    await configure();
+    const fixture = TestBed.createComponent(PatientForm);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/states').flush(states);
+
+    const value = validFormValue();
+    value.phoneNumber = '0'.repeat(33);
+    value.address.addressLine = 'a'.repeat(256);
+    value.address.suburb = 's'.repeat(101);
+    (fixture.componentInstance as any).form.patchValue(value);
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[type="submit"]')!
+      .click();
+    fixture.detectChanges();
+
+    httpMock.expectNone('/api/patients');
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Phone number must be 32 characters or fewer.');
+    expect(text).toContain('Address must be 255 characters or fewer.');
+    expect(text).toContain('Suburb must be 100 characters or fewer.');
+  });
+
+  it('hides the edit form after a load failure and supports retrying', async () => {
+    await configure(true);
+    const fixture = TestBed.createComponent(PatientForm);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/states').flush(states);
+    httpMock.expectOne('/api/patients/P000001').flush(
+      { message: 'Patient not found' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Patient not found');
+    expect(element.textContent).toContain('The patient could not be loaded.');
+    expect(element.querySelector('button[type="submit"]')).toBeNull();
+
+    const retry = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Try again',
+    ) as HTMLButtonElement;
+    retry.click();
+
+    httpMock.expectOne('/api/patients/P000001').flush(patient);
+    fixture.detectChanges();
+
+    expect(element.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('The patient could not be loaded.');
+  });
+
   it('displays backend validation errors', async () => {
     await configure();
     const fixture = TestBed.createComponent(PatientForm);

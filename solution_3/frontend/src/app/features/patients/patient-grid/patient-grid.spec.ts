@@ -37,7 +37,7 @@ function pageResponse(
     totalPages: Math.ceil(totalElements / 10),
     first: page === 0,
     last: page >= Math.ceil(totalElements / 10) - 1,
-    sort: 'lastName,asc',
+    sort: ['lastName,asc'],
   };
 }
 
@@ -46,7 +46,7 @@ describe('PatientGrid', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    localStorage.setItem('xtramile.accessToken', 'test-token');
+    localStorage.setItem('patientRecord.accessToken', 'test-token');
     await TestBed.configureTestingModule({
       imports: [PatientGrid],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -214,6 +214,46 @@ describe('PatientGrid', () => {
     const request = httpMock.expectOne((candidate) => candidate.url === '/api/patients');
     expect(request.request.params.get('page')).toBe('2');
     request.flush(pageResponse([patient], 2, 100));
+  });
+
+  it('ignores stale patient search responses', async () => {
+    const fixture = TestBed.createComponent(PatientGrid);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((candidate) => candidate.url === '/api/patients')
+      .flush(pageResponse([patient], 0, 1));
+    fixture.detectChanges();
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[type="search"]',
+    )!;
+    input.value = 'Smith';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    input.value = 'Sm';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    const searches = httpMock.match(
+      (candidate) => candidate.url === '/api/patients' && candidate.params.has('search'),
+    );
+    expect(searches.length).toBe(2);
+    const smithRequest = searches.find((request) => request.request.params.get('search') === 'Smith')!;
+    const smRequest = searches.find((request) => request.request.params.get('search') === 'Sm')!;
+    const newestPatient = { ...patient, firstName: 'Newest' };
+
+    smRequest.flush(pageResponse([newestPatient], 0, 1));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Newest Doe');
+
+    smithRequest.flush(pageResponse([], 0, 0));
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Newest Doe');
+    expect(text).not.toContain('No patients found');
   });
 
   it('debounces search input and sends the search term to the backend', async () => {

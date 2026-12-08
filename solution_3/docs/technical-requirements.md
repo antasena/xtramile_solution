@@ -44,14 +44,17 @@ Patient Record System web application with authenticated CRUD operations.
 
 - Database patient identifiers use UUID values
 - Public patient identifiers (`PID`) are generated using a database sequence for atomic, concurrency-safe allocation
+- The current sequence-value query uses H2 syntax because H2 is the local database; moving to another relational database requires reviewing the sequence syntax as part of database migration
 - PID prefix and digit width are configurable through application configuration; the same configuration drives generation and search-format detection
 - `record_status` supports `ACTIVE` and `DELETED`
 - Delete is implemented as a soft delete
 - Deleted patients are excluded from normal patient queries
 - Australian states and territories are stored in a lookup table
-- Patient-name search uses case-insensitive prefix matching
+- Patient-name search uses case-insensitive prefix matching; SQL wildcard characters entered by users are treated as literal search text
 - Patient-name indexes are explicitly created because name search is expected to be heavily used
-- Duplicate validation uses normalized lowercase name-key columns and a composite B-tree index, so validation performs an indexed exact lookup rather than scanning patients through `LOWER(column)` expressions; update operations skip the lookup when first name, last name, and date of birth are unchanged
+- Patient names are stored twice for different purposes: display columns preserve the entered capitalization, while normalized lowercase lookup-key columns support indexed case-insensitive comparisons
+- Patient-name search and duplicate validation query the normalized lookup-key columns rather than applying `LOWER()` to indexed display columns
+- Duplicate validation uses the normalized lowercase name-key columns and a composite B-tree index, so validation performs an indexed exact lookup rather than scanning patients; update operations skip the lookup when first name, last name, and date of birth are unchanged
 - Patient and patient-address updates use database-backed optimistic locking through JPA `@Version` columns
 - The database version value is incremented automatically whenever the corresponding row is updated
 - Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented
@@ -60,6 +63,14 @@ Patient Record System web application with authenticated CRUD operations.
 - JWT signing keys are generated at application startup for the local demo, so issued tokens are invalidated by application restart
 - User passwords are stored only as BCrypt password hashes, never as plaintext
 - Demo user data is populated in the local H2 database
+
+### Normalized patient-name lookup keys
+
+`first_name_key` and `last_name_key` are normalized lookup keys, not encryption or security keys. They contain trimmed lowercase copies of `first_name` and `last_name`; for example, display value `Jane` has lookup key `jane`.
+
+The display columns preserve the capitalization entered by the user. The key columns exist so case-insensitive duplicate validation and prefix search can use direct predicates such as `last_name_key = 'smith'` or `last_name_key LIKE 'smi%'`. Those predicates are compatible with ordinary B-tree indexes. By contrast, predicates such as `LOWER(last_name) = 'smith'` apply a function to the indexed column and generally prevent a standard index from being used efficiently.
+
+The entity synchronizes the key columns when names are assigned and during JPA persist/update callbacks. This denormalization costs a small amount of additional storage and makes application synchronization necessary. Expression indexes, database-generated columns, and case-insensitive collations are alternatives, but explicit key columns were chosen because they are portable, easy to inspect, and work consistently in the local H2 database.
 
 ## Validation
 
@@ -75,6 +86,7 @@ Patient Record System web application with authenticated CRUD operations.
 
 - Patient grid data is server-side paginated and sorted
 - Sortable grid columns are PID, patient name, and date of birth; name sorting uses last name followed by first name
+- Patient API sorting is restricted to the supported properties `pid`, `firstName`, `lastName`, and `dateOfBirth`; unsupported properties return HTTP `400`
 - Users can select page sizes of 5, 10, 20, or 50 rows and can jump directly to a valid page number
 - Patient names are displayed as first name followed by last name
 - Dates are displayed in the Australian numeric format `dd/MM/yyyy`
@@ -83,6 +95,9 @@ Patient Record System web application with authenticated CRUD operations.
 - Addresses are displayed in compressed Australian format, for example `1 Example Street, Sydney NSW 2000`
 - Long names and addresses wrap within the grid; row actions remain pinned during horizontal scrolling
 - The patient form performs client-side validation, while backend validation remains authoritative
+- Whitespace-only text input is rejected client-side, and maximum-length validation feedback is displayed for constrained text fields
+- If an existing patient cannot be loaded for editing, the form is replaced with a load-failure state and retry action rather than submitting a blank form
+- Stale overlapping patient-grid responses are ignored so older searches cannot overwrite newer results
 
 ## Testing requirements
 

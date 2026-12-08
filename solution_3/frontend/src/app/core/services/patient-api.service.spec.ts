@@ -30,7 +30,7 @@ describe('PatientApiService', () => {
       totalPages: 0,
       first: false,
       last: true,
-      sort: 'firstName,desc',
+      sort: ['firstName,desc'],
     };
     let actual: PageResponse<Patient> | undefined;
 

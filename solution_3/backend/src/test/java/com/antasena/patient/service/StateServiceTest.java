@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.patient.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,7 +8,6 @@ import com.antasena.patient.domain.State;
 import com.antasena.patient.dto.StateResponse;
 import com.antasena.patient.mapper.PatientMapper;
 import com.antasena.patient.repository.StateRepository;
-import com.antasena.patient.service.StateService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

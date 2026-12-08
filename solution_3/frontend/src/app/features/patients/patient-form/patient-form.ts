@@ -29,6 +29,12 @@ function pastDateValidator(control: AbstractControl<string>): ValidationErrors |
   return value < today ? null : { pastDate: true };
 }
 
+function nonBlankValidator(control: AbstractControl<string>): ValidationErrors | null {
+  return typeof control.value === 'string' && control.value.trim().length === 0
+    ? { required: true }
+    : null;
+}
+
 function backendMessage(error: HttpErrorResponse, fallback: string): string {
   const message = (error.error as { message?: unknown } | null)?.message;
   return typeof message === 'string' && message.trim() ? message : fallback;
@@ -54,12 +60,13 @@ export class PatientForm {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly patientLoadFailed = signal(false);
   protected readonly states = signal<State[]>([]);
   protected readonly statesErrorMessage = signal('');
 
   protected readonly form = this.formBuilder.nonNullable.group({
-    firstName: ['', [Validators.required, Validators.maxLength(100)]],
-    lastName: ['', [Validators.required, Validators.maxLength(100)]],
+    firstName: ['', [Validators.required, nonBlankValidator, Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, nonBlankValidator, Validators.maxLength(100)]],
     dateOfBirth: ['', [Validators.required, pastDateValidator]],
     gender: ['', Validators.required],
     phoneNumber: [
@@ -71,8 +78,8 @@ export class PatientForm {
       ],
     ],
     address: this.formBuilder.nonNullable.group({
-      addressLine: ['', [Validators.required, Validators.maxLength(255)]],
-      suburb: ['', [Validators.required, Validators.maxLength(100)]],
+      addressLine: ['', [Validators.required, nonBlankValidator, Validators.maxLength(255)]],
+      suburb: ['', [Validators.required, nonBlankValidator, Validators.maxLength(100)]],
       state: ['', Validators.required],
       postcode: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
     }),
@@ -89,8 +96,24 @@ export class PatientForm {
       return;
     }
 
+    this.loadPatient(this.pid);
+  }
+
+  protected retryLoadPatient(): void {
+    if (!this.pid || this.loading()) {
+      return;
+    }
+
+    this.errorMessage.set('');
+    this.loadPatient(this.pid);
+  }
+
+  private loadPatient(pid: string): void {
+    this.loading.set(true);
+    this.patientLoadFailed.set(false);
+
     this.patientApi
-      .findByPid(this.pid)
+      .findByPid(pid)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (patient) => {
@@ -105,6 +128,7 @@ export class PatientForm {
           });
         },
         error: (error: HttpErrorResponse) => {
+          this.patientLoadFailed.set(true);
           this.errorMessage.set(backendMessage(error, 'Unable to load the patient.'));
         },
       });

@@ -6,7 +6,7 @@ export interface PageResponse<T> {
   totalPages: number;
   first: boolean;
   last: boolean;
-  sort: string;
+  sort: string[];
 }
 
 export interface PageQuery {

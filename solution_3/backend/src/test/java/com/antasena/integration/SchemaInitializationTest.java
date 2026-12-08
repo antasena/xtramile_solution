@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -101,6 +101,35 @@ class SchemaInitializationTest {
     }
 
     @Test
+    void patientNamePrefixLookupsUseKeyIndexes() {
+        String firstNamePlan = jdbcTemplate.queryForObject(
+                """
+                EXPLAIN PLAN FOR
+                SELECT *
+                FROM patient
+                WHERE record_status = 'ACTIVE'
+                  AND first_name_key LIKE 'smi%'
+                """,
+                String.class
+        );
+        String lastNamePlan = jdbcTemplate.queryForObject(
+                """
+                EXPLAIN PLAN FOR
+                SELECT *
+                FROM patient
+                WHERE record_status = 'ACTIVE'
+                  AND last_name_key LIKE 'smi%'
+                """,
+                String.class
+        );
+
+        assertThat(firstNamePlan).containsIgnoringCase("idx_patient_active_first_name_key");
+        assertThat(firstNamePlan).containsIgnoringCase("FIRST_NAME_KEY >= 'smi'");
+        assertThat(lastNamePlan).containsIgnoringCase("idx_patient_active_last_name_key");
+        assertThat(lastNamePlan).containsIgnoringCase("LAST_NAME_KEY >= 'smi'");
+    }
+
+    @Test
     void createsPatientPidSequence() {
         Long first = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
         Long second = jdbcTemplate.queryForObject("VALUES NEXT VALUE FOR patient_pid_seq", Long.class);
@@ -116,8 +145,8 @@ class SchemaInitializationTest {
                 FROM INFORMATION_SCHEMA.INDEXES
                 WHERE TABLE_NAME = 'PATIENT'
                   AND INDEX_NAME IN (
-                      'IDX_PATIENT_ACTIVE_LAST_NAME',
-                      'IDX_PATIENT_ACTIVE_FIRST_NAME',
+                      'IDX_PATIENT_ACTIVE_LAST_NAME_KEY',
+                      'IDX_PATIENT_ACTIVE_FIRST_NAME_KEY',
                       'IDX_PATIENT_ACTIVE_NAME_SORT',
                       'IDX_PATIENT_IDENTITY_LOOKUP'
                   )

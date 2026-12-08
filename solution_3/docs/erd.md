@@ -52,8 +52,8 @@ erDiagram
 |---|---|---|
 | `PATIENT` | `id` | UUID surrogate primary key |
 | `PATIENT` | `pid` | Unique business identifier exposed through the API |
-| `PATIENT` | `(record_status, last_name)` | `idx_patient_active_last_name`; supports active-patient last-name search |
-| `PATIENT` | `(record_status, first_name)` | `idx_patient_active_first_name`; supports active-patient first-name search |
+| `PATIENT` | `(record_status, last_name_key)` | `idx_patient_active_last_name_key`; supports active-patient last-name prefix search |
+| `PATIENT` | `(record_status, first_name_key)` | `idx_patient_active_first_name_key`; supports active-patient first-name prefix search |
 | `PATIENT` | `(record_status, last_name, first_name)` | `idx_patient_active_name_sort`; supports common list sorting |
 | `PATIENT` | `(record_status, last_name_key, first_name_key, date_of_birth)` | `idx_patient_identity_lookup`; supports indexed duplicate-patient validation |
 | `PATIENT_ADDRESS` | `id` | UUID surrogate primary key |
@@ -69,16 +69,31 @@ erDiagram
 |---|---|
 | `patient_pid_seq` | Allocates numeric values for public patient identifiers such as `P000001`; sequence allocation is atomic and concurrency-safe |
 
-Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values.
+Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values. The current sequence-value query uses H2 syntax (`VALUES NEXT VALUE FOR patient_pid_seq`); moving to another relational database requires reviewing that syntax as part of database migration.
+
+## Normalized patient-name lookup keys
+
+`first_name_key` and `last_name_key` are lookup keys, not encryption or security keys. Each key is a trimmed lowercase copy of its display column:
+
+| Display value | Lookup key |
+|---|---|
+| `Jane` | `jane` |
+| `Smith` | `smith` |
+
+The original `first_name` and `last_name` columns preserve user-entered capitalization for display and sorting. The key columns support indexed, case-insensitive comparisons using direct predicates such as `last_name_key = 'smith'` and `last_name_key LIKE 'smi%'`.
+
+Without key columns, queries would need predicates such as `LOWER(last_name) = 'smith'` or `LOWER(last_name) LIKE 'smi%'`. Applying `LOWER()` to the indexed column generally prevents a normal B-tree index on `last_name` from being used efficiently. Explicit key columns avoid that problem and remain portable across H2 and common relational databases.
+
+The application synchronizes the key columns when patient names are assigned and during JPA persist/update callbacks. This is deliberate denormalization: it costs additional storage and depends on application synchronization, but avoids database-specific expression indexes, generated columns, and collation behavior.
 
 ## Patient name-search indexes
 
 ```sql
-CREATE INDEX idx_patient_active_last_name
-    ON patient (record_status, last_name);
+CREATE INDEX idx_patient_active_last_name_key
+    ON patient (record_status, last_name_key);
 
-CREATE INDEX idx_patient_active_first_name
-    ON patient (record_status, first_name);
+CREATE INDEX idx_patient_active_first_name_key
+    ON patient (record_status, first_name_key);
 
 CREATE INDEX idx_patient_active_name_sort
     ON patient (record_status, last_name, first_name);
@@ -87,7 +102,9 @@ CREATE INDEX idx_patient_identity_lookup
     ON patient (record_status, last_name_key, first_name_key, date_of_birth);
 ```
 
-The first three indexes support active-patient filtering, name-prefix searches, and name sorting. The identity lookup index supports duplicate validation using exact predicates against lowercase key columns, avoiding non-indexable `LOWER(column)` expressions. Standard B-tree indexes are effective for prefix predicates such as `LIKE 'smith%'` but generally not for contains predicates such as `LIKE '%smith%'`. PostgreSQL trigram indexes should be evaluated if production requires high-volume contains search.
+The key-column indexes support active-patient filtering and case-insensitive first/last-name prefix search. The name-sort index intentionally uses the original display columns because sorting should use the stored patient names. The identity lookup index supports duplicate validation using exact predicates against lowercase key columns.
+
+The search query checks first-name and last-name prefixes with an `OR` predicate. Using normalized key columns makes those predicates index-compatible, although databases may vary in how effectively they combine two separate indexed `OR` branches in one query. If production data volumes make this significant, database-specific query plans, a union-based query, expression indexes, or trigram indexes should be evaluated. Standard B-tree indexes are effective for prefix predicates such as `LIKE 'smith%'` but generally not for contains predicates such as `LIKE '%smith%'`.
 
 The table is named `APP_USER` rather than `USER` because `USER` is a reserved or special keyword in several relational databases, including H2.
 

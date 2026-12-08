@@ -1,8 +1,7 @@
-package com.antasena;
+package com.antasena.patient.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.antasena.patient.config.PatientPidProperties;
 import org.junit.jupiter.api.Test;
 
 class PatientPidPropertiesTest {

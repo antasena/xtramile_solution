@@ -27,6 +27,7 @@ export class PatientGrid {
   private readonly authApi = inject(AuthApiService);
   private readonly patientApi = inject(PatientApiService);
   private readonly router = inject(Router);
+  private patientRequestSequence = 0;
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly pageJumpControl = new FormControl('', { nonNullable: true });
@@ -204,6 +205,7 @@ export class PatientGrid {
   }
 
   private loadPatients(): void {
+    const requestId = ++this.patientRequestSequence;
     this.loading.set(true);
     this.errorMessage.set('');
 
@@ -214,9 +216,19 @@ export class PatientGrid {
         size: this.pageSize(),
         sort: this.sortQuery(),
       })
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => {
+          if (requestId === this.patientRequestSequence) {
+            this.loading.set(false);
+          }
+        }),
+      )
       .subscribe({
         next: (response) => {
+          if (requestId !== this.patientRequestSequence) {
+            return;
+          }
+
           this.patients.set(response.content);
           this.page.set(response.page);
           this.pageSize.set(response.size);
@@ -230,6 +242,10 @@ export class PatientGrid {
           );
         },
         error: (error: HttpErrorResponse) => {
+          if (requestId !== this.patientRequestSequence) {
+            return;
+          }
+
           this.patients.set([]);
 
           if (error.status === 401) {

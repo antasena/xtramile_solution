@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -187,6 +187,94 @@ class RestApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void rejectsUnsupportedPatientSortProperty() throws Exception {
+        mockMvc.perform(get("/api/patients")
+                        .param("sort", "phoneNumber,asc")
+                        .header("Authorization", "Bearer " + loginToken()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Unsupported sort property: phoneNumber. Supported properties: dateOfBirth, firstName, lastName, pid"
+                ));
+    }
+
+    @Test
+    void returnsConflictForStalePatientVersion() throws Exception {
+        String token = loginToken();
+        JsonNode created = createPatient(token, patientRequest("Lock", "Conflict", "NSW"));
+        String pid = created.get("pid").asText();
+
+        try {
+            ObjectNode staleUpdate = patientRequest("Locked", "Conflict", "NSW");
+            staleUpdate.put("version", created.get("version").asLong());
+
+            mockMvc.perform(put("/api/patients/{pid}", pid)
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(staleUpdate)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.version").value(1));
+
+            mockMvc.perform(put("/api/patients/{pid}", pid)
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(staleUpdate)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value(
+                            "Patient has been modified by another transaction: " + pid
+                    ));
+        } finally {
+            deletePatient(token, pid);
+        }
+    }
+
+    @Test
+    void paginatesAndSortsPatientSearchResults() throws Exception {
+        String token = loginToken();
+        ObjectNode alpha = patientRequest("Alpha", "QsortAlpha", "NSW");
+        alpha.put("dateOfBirth", "1990-01-01");
+        ObjectNode bravo = patientRequest("Bravo", "QsortAlpha", "NSW");
+        bravo.put("dateOfBirth", "1980-01-01");
+        ObjectNode charlie = patientRequest("Charlie", "QsortBravo", "NSW");
+        charlie.put("dateOfBirth", "1970-01-01");
+
+        JsonNode first = createPatient(token, alpha);
+        JsonNode second = createPatient(token, bravo);
+        JsonNode third = createPatient(token, charlie);
+
+        try {
+            mockMvc.perform(get("/api/patients")
+                            .param("search", "qsort")
+                            .param("page", "0")
+                            .param("size", "2")
+                            .param("sort", "lastName,asc", "firstName,asc")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.totalPages").value(2))
+                    .andExpect(jsonPath("$.size").value(2))
+                    .andExpect(jsonPath("$.content.length()").value(2))
+                    .andExpect(jsonPath("$.content[0].firstName").value("Alpha"))
+                    .andExpect(jsonPath("$.content[1].firstName").value("Bravo"))
+                    .andExpect(jsonPath("$.sort[0]").value("lastName,asc"))
+                    .andExpect(jsonPath("$.sort[1]").value("firstName,asc"));
+
+            mockMvc.perform(get("/api/patients")
+                            .param("search", "qsort")
+                            .param("page", "1")
+                            .param("size", "2")
+                            .param("sort", "lastName,asc", "firstName,asc")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content.length()").value(1))
+                    .andExpect(jsonPath("$.content[0].firstName").value("Charlie"));
+        } finally {
+            deletePatient(token, first.get("pid").asText());
+            deletePatient(token, second.get("pid").asText());
+            deletePatient(token, third.get("pid").asText());
+        }
+    }
+
     private String loginToken() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -194,6 +282,22 @@ class RestApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("accessToken").asText();
+    }
+
+    private JsonNode createPatient(String token, ObjectNode request) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/patients")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private void deletePatient(String token, String pid) throws Exception {
+        mockMvc.perform(delete("/api/patients/{pid}", pid)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
     }
 
     private ObjectNode patientRequest(String firstName, String lastName, String state) {

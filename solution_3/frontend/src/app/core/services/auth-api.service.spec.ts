@@ -57,6 +57,6 @@ describe('AuthApiService', () => {
     service.logout();
 
     expect(session.token()).toBeNull();
-    expect(localStorage.getItem('xtramile.accessToken')).toBeNull();
+    expect(localStorage.getItem('patientRecord.accessToken')).toBeNull();
   });
 });

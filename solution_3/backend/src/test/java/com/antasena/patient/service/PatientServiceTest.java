@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.patient.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,8 +23,6 @@ import com.antasena.patient.exception.PatientNotFoundException;
 import com.antasena.patient.mapper.PatientMapper;
 import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
-import com.antasena.patient.service.PatientService;
-import com.antasena.patient.service.PidGenerator;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.List;
@@ -120,6 +118,19 @@ class PatientServiceTest {
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent().get(0).pid()).isEqualTo("P000001");
         verify(patientRepository, never()).searchByNamePrefix(any(), any(), any());
+    }
+
+    @Test
+    void nameSearchUsesTrimmedPrefixLookup() {
+        Patient patient = patient("P000001");
+        Pageable pageable = PageRequest.of(0, 10);
+        when(patientRepository.searchByNamePrefix("Smith", RecordStatus.ACTIVE, pageable))
+                .thenReturn(new PageImpl<>(List.of(patient), pageable, 1));
+
+        var result = service.search(" Smith ", pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        verify(patientRepository).searchByNamePrefix("Smith", RecordStatus.ACTIVE, pageable);
     }
 
     @Test

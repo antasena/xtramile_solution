@@ -6,6 +6,7 @@ import com.antasena.patient.dto.PatientResponse;
 import com.antasena.patient.dto.PatientUpdateRequest;
 import com.antasena.patient.service.PatientService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -25,6 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/patients")
 public class PatientController {
 
+    private static final List<String> SORTABLE_PROPERTIES = List.of(
+            "dateOfBirth",
+            "firstName",
+            "lastName",
+            "pid"
+    );
+
     private final PatientService patientService;
 
     public PatientController(PatientService patientService) {
@@ -36,7 +44,19 @@ public class PatientController {
             @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "lastName", direction = Sort.Direction.ASC) Pageable pageable
     ) {
+        validateSort(pageable.getSort());
         return PageResponse.from(patientService.search(search, pageable));
+    }
+
+    private void validateSort(Sort sort) {
+        for (Sort.Order order : sort) {
+            if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
+                throw new IllegalArgumentException(
+                        "Unsupported sort property: " + order.getProperty()
+                                + ". Supported properties: " + String.join(", ", SORTABLE_PROPERTIES)
+                );
+            }
+        }
     }
 
     @GetMapping("/{pid}")

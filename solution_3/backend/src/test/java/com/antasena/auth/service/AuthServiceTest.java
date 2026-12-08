@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,7 +8,6 @@ import com.antasena.auth.domain.AppUser;
 import com.antasena.auth.dto.AuthenticatedUser;
 import com.antasena.auth.exception.InvalidCredentialsException;
 import com.antasena.auth.repository.AppUserRepository;
-import com.antasena.auth.service.AuthService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

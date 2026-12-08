@@ -14,6 +14,11 @@
 
     @if (loading()) {
       <div class="state-message">Loading patient...</div>
+    } @else if (isEditMode && patientLoadFailed()) {
+      <div class="state-message">
+        <p>The patient could not be loaded.</p>
+        <button type="button" (click)="retryLoadPatient()">Try again</button>
+      </div>
     } @else {
       <form [formGroup]="form" (ngSubmit)="submit()">
         <section class="form-section">
@@ -87,6 +92,11 @@
                 <small class="field-error">Phone number is required.</small>
               }
               @if (
+                form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('maxlength')
+              ) {
+                <small class="field-error">Phone number must be 32 characters or fewer.</small>
+              }
+              @if (
                 form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('pattern')
               ) {
                 <small class="field-error"
@@ -112,6 +122,12 @@
               ) {
                 <small class="field-error">Address is required.</small>
               }
+              @if (
+                form.controls.address.controls.addressLine.touched &&
+                form.controls.address.controls.addressLine.hasError('maxlength')
+              ) {
+                <small class="field-error">Address must be 255 characters or fewer.</small>
+              }
             </label>
 
             <label>
@@ -122,6 +138,12 @@
                 form.controls.address.controls.suburb.hasError('required')
               ) {
                 <small class="field-error">Suburb is required.</small>
+              }
+              @if (
+                form.controls.address.controls.suburb.touched &&
+                form.controls.address.controls.suburb.hasError('maxlength')
+              ) {
+                <small class="field-error">Suburb must be 100 characters or fewer.</small>
               }
             </label>
 

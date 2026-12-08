@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionService {
-  private readonly storageKey = 'xtramile.accessToken';
+  private readonly storageKey = 'patientRecord.accessToken';
   private readonly tokenState = signal<string | null>(this.readToken());
 
   readonly token = this.tokenState.asReadonly();

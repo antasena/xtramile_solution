@@ -1,4 +1,4 @@
-package com.antasena;
+package com.antasena.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,6 +69,17 @@ class RepositoryIntegrationTest {
 
         assertThat(aliceMatches.getTotalElements()).isEqualTo(1);
         assertThat(aliceMatches.getContent().get(0).getFirstName()).isEqualTo("Alice");
+
+        assertThat(patientRepository.searchByNamePrefix(
+                "%",
+                RecordStatus.ACTIVE,
+                PageRequest.of(0, 10)
+        ).getTotalElements()).isZero();
+        assertThat(patientRepository.searchByNamePrefix(
+                "_",
+                RecordStatus.ACTIVE,
+                PageRequest.of(0, 10)
+        ).getTotalElements()).isZero();
     }
 
     @Test
