@@ -16,6 +16,9 @@ public class PatientPidProperties {
     @Min(1)
     private int digits = 6;
 
+    @NotBlank
+    private String nextValueQuery = "VALUES NEXT VALUE FOR patient_pid_seq";
+
     public String getPrefix() {
         return prefix;
     }
@@ -30,6 +33,14 @@ public class PatientPidProperties {
 
     public void setDigits(int digits) {
         this.digits = digits;
+    }
+
+    public String getNextValueQuery() {
+        return nextValueQuery;
+    }
+
+    public void setNextValueQuery(String nextValueQuery) {
+        this.nextValueQuery = nextValueQuery;
     }
 
     public Pattern pattern() {

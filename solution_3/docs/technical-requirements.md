@@ -11,7 +11,8 @@ Patient Record System web application with authenticated CRUD operations.
 - Spring Data JPA
 - Spring REST API
 - Maven
-- H2 local database
+- H2 local database by default
+- PostgreSQL through the optional `postgres` Spring profile
 - Angular
 - Server-side pagination, sorting, and search
 
@@ -44,7 +45,7 @@ Patient Record System web application with authenticated CRUD operations.
 
 - Database patient identifiers use UUID values
 - Public patient identifiers (`PID`) are generated using a database sequence for atomic, concurrency-safe allocation
-- The current sequence-value query uses H2 syntax because H2 is the local database; moving to another relational database requires reviewing the sequence syntax as part of database migration
+- Sequence-value retrieval is database-specific SQL and is configured per Spring profile: H2 uses `VALUES NEXT VALUE FOR patient_pid_seq`, while the PostgreSQL profile uses `SELECT nextval('patient_pid_seq')`
 - PID prefix and digit width are configurable through application configuration; the same configuration drives generation and search-format detection
 - `record_status` supports `ACTIVE` and `DELETED`
 - Delete is implemented as a soft delete
@@ -59,10 +60,14 @@ Patient Record System web application with authenticated CRUD operations.
 - The database version value is incremented automatically whenever the corresponding row is updated
 - Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented
 - System users can log in using a username and password
-- Protected API endpoints use JWT bearer tokens; login and the local H2 console are the only unauthenticated backend endpoints
+- Protected API endpoints use JWT bearer tokens; login and the default-profile local H2 console are the only unauthenticated backend endpoints
 - JWT signing keys are generated at application startup for the local demo, so issued tokens are invalidated by application restart
 - User passwords are stored only as BCrypt password hashes, never as plaintext
-- Demo user data is populated in the local H2 database
+- Demo user data is populated in the configured demo database
+- Demo database initialization uses portable `INSERT ... SELECT ... WHERE NOT EXISTS` statements rather than H2-specific `MERGE` syntax, so the same seed script is compatible with H2 and PostgreSQL and can run repeatedly without duplicating rows
+- Seed initialization is insert-only for existing keys; it does not overwrite rows that users may have changed in a persistent database
+- The PostgreSQL profile reads connection details from environment variables, disables the H2 console, and leaves data in place across application restarts
+- Hibernate `ddl-auto: update` remains a local/demo simplification for both databases; production PostgreSQL deployments should use Flyway or Liquibase migrations and run Hibernate in validation mode
 
 ### Normalized patient-name lookup keys
 
@@ -105,6 +110,7 @@ The entity synchronizes the key columns when names are assigned and during JPA p
 - Unit tests for the service layer
 - Tests for the REST API layer
 - H2-backed repository integration tests
+- Repeated database-seed initialization must remain idempotent
 - Frontend component tests for authentication, grid behavior, patient form behavior, and delete confirmation
 
 ## Patient PID configuration
@@ -116,6 +122,15 @@ patient:
   pid:
     prefix: P
     digits: 6
+    next-value-query: VALUES NEXT VALUE FOR patient_pid_seq
 ```
 
 With these defaults, generated identifiers have the form `P000001`. Configuration changes affect both PID generation and PID search-pattern detection, preventing inconsistent behavior.
+
+The PostgreSQL profile overrides only the database-specific sequence query:
+
+```yaml
+patient:
+  pid:
+    next-value-query: "SELECT nextval('patient_pid_seq')"
+```

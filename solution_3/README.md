@@ -14,7 +14,8 @@ The application provides:
 - Page-size selection and go-to-page navigation
 - Australian address validation
 - Australian locale date display
-- H2-backed local persistence
+- H2-backed local persistence by default
+- Optional PostgreSQL persistence through a Spring profile
 - REST API integration between Angular and Spring Boot
 
 ## Technology stack
@@ -24,7 +25,8 @@ The application provides:
 - Spring Data JPA
 - Spring Security with JWT bearer authentication
 - Maven
-- H2 in-memory database
+- H2 in-memory database by default
+- PostgreSQL runtime driver and optional PostgreSQL profile
 - Angular 22
 - TypeScript
 
@@ -52,6 +54,7 @@ solution_3/
 
 - Java 17 or newer
 - Node.js and npm
+- PostgreSQL only when using the optional PostgreSQL profile; PostgreSQL 15 or newer is recommended
 
 ## Local development
 
@@ -122,6 +125,51 @@ Connection details:
 | Password | blank |
 
 The database is seeded with Australian states, the demo user, and 50 active sample patients (`P000001` through `P000050`). The patient seed data exercises pagination, sorting, wrapping, and search behavior. The next generated patient identifier starts at `P000051`.
+
+## Optional PostgreSQL profile
+
+PostgreSQL support is available through the `postgres` Spring profile. H2 remains the default zero-setup database for the assessment.
+
+Prepare a PostgreSQL database and user, then provide the connection through environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/patientdb` | PostgreSQL JDBC URL |
+| `DB_USERNAME` | `patient_app` | Database username |
+| `DB_PASSWORD` | blank | Database password; must be supplied for a secured database |
+
+Example local Docker database:
+
+```bash
+docker run --name patient-postgres \
+  -e POSTGRES_DB=patientdb \
+  -e POSTGRES_USER=patient_app \
+  -e POSTGRES_PASSWORD=local-password \
+  -p 5432:5432 \
+  -d postgres:16
+```
+
+Run the backend with PostgreSQL from Git Bash or a Unix-like shell:
+
+```bash
+cd backend
+export DB_PASSWORD=local-password
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+From PowerShell:
+
+```powershell
+cd backend
+$env:DB_PASSWORD='local-password'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
+```
+
+If `DB_URL` or `DB_USERNAME` differ from the defaults, export those variables as well.
+
+The PostgreSQL profile disables the H2 console and uses the PostgreSQL `nextval` sequence syntax. Schema creation still uses Hibernate `ddl-auto: update` for local/demo convenience, and the portable seed script inserts missing demo rows without duplicating them when the application restarts. PostgreSQL data persists across backend restarts.
+
+For production use, replace `ddl-auto: update` and SQL demo initialization with versioned migrations such as Flyway or Liquibase, run Hibernate in validation mode, externalize secrets, and disable demo patient seeding.
 
 ## Verification commands
 

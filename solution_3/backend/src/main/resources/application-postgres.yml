@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/patientdb}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:patient_app}
+    password: ${DB_PASSWORD:}
+  h2:
+    console:
+      enabled: false
+
+patient:
+  pid:
+    next-value-query: "SELECT nextval('patient_pid_seq')"

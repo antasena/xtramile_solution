@@ -1,24 +1,94 @@
-CREATE SEQUENCE IF NOT EXISTS patient_pid_seq START WITH 51 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS patient_pid_seq INCREMENT BY 1 START WITH 51;
 
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('NSW', 'New South Wales');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('VIC', 'Victoria');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('QLD', 'Queensland');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('SA', 'South Australia');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('WA', 'Western Australia');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('TAS', 'Tasmania');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('NT', 'Northern Territory');
-MERGE INTO state_lookup (code, name) KEY(code) VALUES ('ACT', 'Australian Capital Territory');
+INSERT INTO state_lookup (code, name)
+SELECT
+    'NSW',
+    'New South Wales'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'NSW'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'VIC',
+    'Victoria'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'VIC'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'QLD',
+    'Queensland'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'QLD'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'SA',
+    'South Australia'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'SA'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'WA',
+    'Western Australia'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'WA'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'TAS',
+    'Tasmania'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'TAS'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'NT',
+    'Northern Territory'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'NT'
+);
+INSERT INTO state_lookup (code, name)
+SELECT
+    'ACT',
+    'Australian Capital Territory'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM state_lookup
+    WHERE code = 'ACT'
+);
 
-MERGE INTO app_user (id, username, password_hash, enabled, created_at, updated_at) KEY(username) VALUES (
+INSERT INTO app_user (id, username, password_hash, enabled, created_at, updated_at)
+SELECT
     UUID '0f8fad5b-d9cb-469f-a165-70867728950e',
     'demo',
     '$2a$10$tnyQBuLjcjWU1FdtBjFDWuNtoOirC8mFoW4XZyyy8FB.BT4o5vrNW',
     TRUE,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM app_user
+    WHERE username = 'demo'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000001',
     'P000001',
     'John',
@@ -32,9 +102,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000001'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000001',
     UUID '00000000-0000-4000-8000-000000000001',
     '1 Example Street',
@@ -42,9 +117,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000001'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000002',
     'P000002',
     'Jane',
@@ -58,9 +138,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000002'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000002',
     UUID '00000000-0000-4000-8000-000000000002',
     '12 Harbour Road',
@@ -68,9 +153,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2150',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000002'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000003',
     'P000003',
     'Michael',
@@ -84,9 +174,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000003'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000003',
     UUID '00000000-0000-4000-8000-000000000003',
     '13 Eucalyptus Avenue',
@@ -94,9 +189,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000003'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000004',
     'P000004',
     'Sarah',
@@ -110,9 +210,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000004'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000004',
     UUID '00000000-0000-4000-8000-000000000004',
     '14 Wattle Crescent',
@@ -120,9 +225,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3220',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000004'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000005',
     'P000005',
     'David',
@@ -136,9 +246,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000005'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000005',
     UUID '00000000-0000-4000-8000-000000000005',
     '15 Ocean Parade',
@@ -146,9 +261,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000005'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000006',
     'P000006',
     'Emma',
@@ -162,9 +282,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000006'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000006',
     UUID '00000000-0000-4000-8000-000000000006',
     '16 Banksia Close',
@@ -172,9 +297,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4870',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000006'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000007',
     'P000007',
     'James',
@@ -188,9 +318,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000007'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000007',
     UUID '00000000-0000-4000-8000-000000000007',
     '17 Riverview Drive',
@@ -198,9 +333,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'SA',
     '5000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000007'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000008',
     'P000008',
     'Olivia',
@@ -214,9 +354,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000008'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000008',
     UUID '00000000-0000-4000-8000-000000000008',
     '18 Hillside Terrace',
@@ -224,9 +369,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'WA',
     '6000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000008'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000009',
     'P000009',
     'Robert',
@@ -240,9 +390,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000009'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000009',
     UUID '00000000-0000-4000-8000-000000000009',
     '19 Station Street',
@@ -250,9 +405,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'TAS',
     '7000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000009'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000010',
     'P000010',
     'Sophia',
@@ -266,9 +426,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000010'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000010',
     UUID '00000000-0000-4000-8000-000000000010',
     '20 Park Lane',
@@ -276,9 +441,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NT',
     '0800',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000010'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000011',
     'P000011',
     'William',
@@ -292,9 +462,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000011'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000011',
     UUID '00000000-0000-4000-8000-000000000011',
     '21 Example Street',
@@ -302,9 +477,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'ACT',
     '2600',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000011'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000012',
     'P000012',
     'Ava',
@@ -318,9 +498,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000012'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000012',
     UUID '00000000-0000-4000-8000-000000000012',
     '22 Harbour Road',
@@ -328,9 +513,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000012'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000013',
     'P000013',
     'Thomas',
@@ -344,9 +534,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000013'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000013',
     UUID '00000000-0000-4000-8000-000000000013',
     '23 Eucalyptus Avenue',
@@ -354,9 +549,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2150',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000013'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000014',
     'P000014',
     'Isabella',
@@ -370,9 +570,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000014'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000014',
     UUID '00000000-0000-4000-8000-000000000014',
     '24 Wattle Crescent',
@@ -380,9 +585,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000014'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000015',
     'P000015',
     'Daniel',
@@ -396,9 +606,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000015'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000015',
     UUID '00000000-0000-4000-8000-000000000015',
     '25 Ocean Parade',
@@ -406,9 +621,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3220',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000015'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000016',
     'P000016',
     'Mia',
@@ -422,9 +642,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000016'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000016',
     UUID '00000000-0000-4000-8000-000000000016',
     '26 Banksia Close',
@@ -432,9 +657,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000016'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000017',
     'P000017',
     'Matthew',
@@ -448,9 +678,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000017'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000017',
     UUID '00000000-0000-4000-8000-000000000017',
     '27 Riverview Drive',
@@ -458,9 +693,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4870',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000017'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000018',
     'P000018',
     'Charlotte',
@@ -474,9 +714,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000018'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000018',
     UUID '00000000-0000-4000-8000-000000000018',
     '28 Hillside Terrace',
@@ -484,9 +729,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'SA',
     '5000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000018'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000019',
     'P000019',
     'Andrew',
@@ -500,9 +750,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000019'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000019',
     UUID '00000000-0000-4000-8000-000000000019',
     '29 Station Street',
@@ -510,9 +765,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'WA',
     '6000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000019'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000020',
     'P000020',
     'Amelia',
@@ -526,9 +786,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000020'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000020',
     UUID '00000000-0000-4000-8000-000000000020',
     '30 Park Lane',
@@ -536,9 +801,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'TAS',
     '7000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000020'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000021',
     'P000021',
     'Joseph',
@@ -552,9 +822,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000021'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000021',
     UUID '00000000-0000-4000-8000-000000000021',
     '31 Example Street',
@@ -562,9 +837,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NT',
     '0800',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000021'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000022',
     'P000022',
     'Harper',
@@ -578,9 +858,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000022'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000022',
     UUID '00000000-0000-4000-8000-000000000022',
     '32 Harbour Road',
@@ -588,9 +873,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'ACT',
     '2600',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000022'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000023',
     'P000023',
     'Samuel',
@@ -604,9 +894,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000023'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000023',
     UUID '00000000-0000-4000-8000-000000000023',
     '33 Eucalyptus Avenue',
@@ -614,9 +909,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000023'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000024',
     'P000024',
     'Evelyn',
@@ -630,9 +930,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000024'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000024',
     UUID '00000000-0000-4000-8000-000000000024',
     '34 Wattle Crescent',
@@ -640,9 +945,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2150',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000024'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000025',
     'P000025',
     'Alexander',
@@ -656,9 +966,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000025'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000025',
     UUID '00000000-0000-4000-8000-000000000025',
     '35 Ocean Parade',
@@ -666,9 +981,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000025'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000026',
     'P000026',
     'John',
@@ -682,9 +1002,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000026'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000026',
     UUID '00000000-0000-4000-8000-000000000026',
     '36 Banksia Close',
@@ -692,9 +1017,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3220',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000026'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000027',
     'P000027',
     'Jane',
@@ -708,9 +1038,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000027'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000027',
     UUID '00000000-0000-4000-8000-000000000027',
     '37 Riverview Drive',
@@ -718,9 +1053,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000027'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000028',
     'P000028',
     'Michael',
@@ -734,9 +1074,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000028'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000028',
     UUID '00000000-0000-4000-8000-000000000028',
     '38 Hillside Terrace',
@@ -744,9 +1089,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4870',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000028'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000029',
     'P000029',
     'Sarah',
@@ -760,9 +1110,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000029'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000029',
     UUID '00000000-0000-4000-8000-000000000029',
     '39 Station Street',
@@ -770,9 +1125,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'SA',
     '5000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000029'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000030',
     'P000030',
     'David',
@@ -786,9 +1146,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000030'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000030',
     UUID '00000000-0000-4000-8000-000000000030',
     '40 Park Lane',
@@ -796,9 +1161,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'WA',
     '6000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000030'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000031',
     'P000031',
     'Emma',
@@ -812,9 +1182,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000031'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000031',
     UUID '00000000-0000-4000-8000-000000000031',
     '41 Example Street',
@@ -822,9 +1197,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'TAS',
     '7000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000031'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000032',
     'P000032',
     'James',
@@ -838,9 +1218,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000032'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000032',
     UUID '00000000-0000-4000-8000-000000000032',
     '42 Harbour Road',
@@ -848,9 +1233,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NT',
     '0800',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000032'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000033',
     'P000033',
     'Olivia',
@@ -864,9 +1254,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000033'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000033',
     UUID '00000000-0000-4000-8000-000000000033',
     '43 Eucalyptus Avenue',
@@ -874,9 +1269,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'ACT',
     '2600',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000033'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000034',
     'P000034',
     'Robert',
@@ -890,9 +1290,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000034'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000034',
     UUID '00000000-0000-4000-8000-000000000034',
     '44 Wattle Crescent',
@@ -900,9 +1305,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000034'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000035',
     'P000035',
     'Sophia',
@@ -916,9 +1326,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000035'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000035',
     UUID '00000000-0000-4000-8000-000000000035',
     '45 Ocean Parade',
@@ -926,9 +1341,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2150',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000035'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000036',
     'P000036',
     'William',
@@ -942,9 +1362,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000036'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000036',
     UUID '00000000-0000-4000-8000-000000000036',
     '46 Banksia Close',
@@ -952,9 +1377,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000036'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000037',
     'P000037',
     'Alexandrina',
@@ -968,9 +1398,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000037'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000037',
     UUID '00000000-0000-4000-8000-000000000037',
     '47 Riverview Drive',
@@ -978,9 +1413,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3220',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000037'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000038',
     'P000038',
     'Thomas',
@@ -994,9 +1434,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000038'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000038',
     UUID '00000000-0000-4000-8000-000000000038',
     '48 Hillside Terrace',
@@ -1004,9 +1449,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000038'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000039',
     'P000039',
     'Isabella',
@@ -1020,9 +1470,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000039'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000039',
     UUID '00000000-0000-4000-8000-000000000039',
     '49 Station Street',
@@ -1030,9 +1485,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4870',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000039'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000040',
     'P000040',
     'Daniel',
@@ -1046,9 +1506,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000040'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000040',
     UUID '00000000-0000-4000-8000-000000000040',
     '50 Park Lane',
@@ -1056,9 +1521,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'SA',
     '5000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000040'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000041',
     'P000041',
     'Mia',
@@ -1072,9 +1542,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000041'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000041',
     UUID '00000000-0000-4000-8000-000000000041',
     '51 Example Street',
@@ -1082,9 +1557,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'WA',
     '6000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000041'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000042',
     'P000042',
     'Matthew',
@@ -1098,9 +1578,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000042'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000042',
     UUID '00000000-0000-4000-8000-000000000042',
     '52 Harbour Road',
@@ -1108,9 +1593,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'TAS',
     '7000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000042'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000043',
     'P000043',
     'Charlotte',
@@ -1124,9 +1614,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000043'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000043',
     UUID '00000000-0000-4000-8000-000000000043',
     '53 Eucalyptus Avenue',
@@ -1134,9 +1629,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NT',
     '0800',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000043'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000044',
     'P000044',
     'Andrew',
@@ -1150,9 +1650,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000044'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000044',
     UUID '00000000-0000-4000-8000-000000000044',
     '54 Wattle Crescent',
@@ -1160,9 +1665,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'ACT',
     '2600',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000044'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000045',
     'P000045',
     'Amelia',
@@ -1176,9 +1686,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000045'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000045',
     UUID '00000000-0000-4000-8000-000000000045',
     '55 Ocean Parade',
@@ -1186,9 +1701,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000045'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000046',
     'P000046',
     'Joseph',
@@ -1202,9 +1722,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000046'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000046',
     UUID '00000000-0000-4000-8000-000000000046',
     '56 Banksia Close',
@@ -1212,9 +1737,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'NSW',
     '2150',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000046'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000047',
     'P000047',
     'Harper',
@@ -1228,9 +1758,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000047'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000047',
     UUID '00000000-0000-4000-8000-000000000047',
     '57 Riverview Drive',
@@ -1238,9 +1773,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000047'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000048',
     'P000048',
     'Samuel',
@@ -1254,9 +1794,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000048'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000048',
     UUID '00000000-0000-4000-8000-000000000048',
     '1250 Very Long Example Boulevard North West Terrace',
@@ -1264,9 +1809,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'VIC',
     '3220',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000048'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000049',
     'P000049',
     'Evelyn',
@@ -1280,9 +1830,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000049'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000049',
     UUID '00000000-0000-4000-8000-000000000049',
     '59 Station Street',
@@ -1290,9 +1845,14 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4000',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000049'
 );
 
-MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at) KEY(pid) VALUES (
+INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)
+SELECT
     UUID '00000000-0000-4000-8000-000000000050',
     'P000050',
     'Alexander',
@@ -1306,9 +1866,14 @@ MERGE INTO patient (id, pid, first_name, first_name_key, last_name, last_name_ke
     0,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient
+    WHERE pid = 'P000050'
 );
 
-MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version) KEY(patient_id) VALUES (
+INSERT INTO patient_address (id, patient_id, address_line, suburb, state_code, postcode, version)
+SELECT
     UUID '00000000-0000-4000-9000-000000000050',
     UUID '00000000-0000-4000-8000-000000000050',
     '60 Park Lane',
@@ -1316,4 +1881,8 @@ MERGE INTO patient_address (id, patient_id, address_line, suburb, state_code, po
     'QLD',
     '4870',
     0
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_address
+    WHERE patient_id = UUID '00000000-0000-4000-8000-000000000050'
 );

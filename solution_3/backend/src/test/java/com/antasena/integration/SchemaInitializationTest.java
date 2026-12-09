@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,7 +16,10 @@ import com.antasena.patient.domain.Gender;
 import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.State;
 import jakarta.persistence.EntityManager;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
+import javax.sql.DataSource;
 
 @SpringBootTest
 class SchemaInitializationTest {
@@ -24,6 +29,9 @@ class SchemaInitializationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private DataSource dataSource;
 
     @Test
     void seedsAustralianStates() {
@@ -57,6 +65,27 @@ class SchemaInitializationTest {
         assertThat(passwordHash).startsWith("$2a$10$");
         assertThat(passwordHash).isNotEqualTo("Demo123!");
         assertThat(new BCryptPasswordEncoder().matches("Demo123!", passwordHash)).isTrue();
+    }
+
+    @Test
+    void seedInitializationCanRunRepeatedlyWithoutDuplicatingRows() throws SQLException {
+        Integer stateCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM state_lookup", Integer.class);
+        Integer patientCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient", Integer.class);
+        Integer addressCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_address", Integer.class);
+        Integer userCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class);
+
+        try (Connection connection = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(connection, new ClassPathResource("data.sql"));
+        }
+
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM state_lookup", Integer.class))
+                .isEqualTo(stateCountBefore);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient", Integer.class))
+                .isEqualTo(patientCountBefore);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_address", Integer.class))
+                .isEqualTo(addressCountBefore);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class))
+                .isEqualTo(userCountBefore);
     }
 
     @Test
