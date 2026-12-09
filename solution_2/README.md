@@ -236,6 +236,10 @@ ELSE RETURN "NO_MATCH"
 means the records are uncertain and require manual review. `NO_MATCH` means
 the records are treated as different patients in this simplified model.
 
+### Code Implementation
+
+Above logic is implemented at [PatientMatchingService.java](src/main/java/com/antasena/solution/service/PatientMatchingService.java#L26-L74s)
+
 ### Examples
 
 | Matching evidence | Total weight | Exact-match count | Decision |
