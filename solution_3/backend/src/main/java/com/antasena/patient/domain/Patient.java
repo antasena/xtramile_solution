@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -18,6 +19,8 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -79,6 +82,9 @@ public class Patient {
 
     @OneToOne(mappedBy = "patient", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY, optional = false)
     private PatientAddress address;
+
+    @OneToMany(mappedBy = "patient", fetch = FetchType.LAZY)
+    private List<PatientNote> notes = new ArrayList<>();
 
     protected Patient() {
     }
@@ -183,6 +189,10 @@ public class Patient {
 
     public PatientAddress getAddress() {
         return address;
+    }
+
+    public List<PatientNote> getNotes() {
+        return notes;
     }
 
     public void setAddress(PatientAddress address) {

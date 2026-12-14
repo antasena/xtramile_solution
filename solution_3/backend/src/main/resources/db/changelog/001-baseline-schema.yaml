@@ -1,0 +1,246 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-state-lookup
+      author: antasena
+      changes:
+        - createTable:
+            tableName: state_lookup
+            columns:
+              - column:
+                  name: code
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_state_lookup
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 002-create-app-user
+      author: antasena
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_app_user
+              - column:
+                  name: username
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password_hash
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: app_user
+            columnNames: username
+            constraintName: uk_app_user_username
+
+  - changeSet:
+      id: 003-create-patient
+      author: antasena
+      changes:
+        - createTable:
+            tableName: patient
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_patient
+              - column:
+                  name: pid
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: first_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: first_name_key
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_name_key
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: date_of_birth
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: gender
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: phone_number
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: record_status
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: patient
+            columnNames: pid
+            constraintName: uk_patient_pid
+        - createIndex:
+            tableName: patient
+            indexName: idx_patient_active_last_name_key
+            columns:
+              - column:
+                  name: record_status
+              - column:
+                  name: last_name_key
+        - createIndex:
+            tableName: patient
+            indexName: idx_patient_active_first_name_key
+            columns:
+              - column:
+                  name: record_status
+              - column:
+                  name: first_name_key
+        - createIndex:
+            tableName: patient
+            indexName: idx_patient_active_name_sort
+            columns:
+              - column:
+                  name: record_status
+              - column:
+                  name: last_name
+              - column:
+                  name: first_name
+        - createIndex:
+            tableName: patient
+            indexName: idx_patient_identity_lookup
+            columns:
+              - column:
+                  name: record_status
+              - column:
+                  name: last_name_key
+              - column:
+                  name: first_name_key
+              - column:
+                  name: date_of_birth
+        - createSequence:
+            sequenceName: patient_pid_seq
+            incrementBy: 1
+            startValue: 51
+
+  - changeSet:
+      id: 004-create-patient-address
+      author: antasena
+      changes:
+        - createTable:
+            tableName: patient_address
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_patient_address
+              - column:
+                  name: patient_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: address_line
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: suburb
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: state_code
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: postcode
+                  type: varchar(4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: patient_address
+            columnNames: patient_id
+            constraintName: uk_patient_address_patient
+        - addForeignKeyConstraint:
+            baseTableName: patient_address
+            baseColumnNames: patient_id
+            referencedTableName: patient
+            referencedColumnNames: id
+            constraintName: fk_patient_address_patient
+        - addForeignKeyConstraint:
+            baseTableName: patient_address
+            baseColumnNames: state_code
+            referencedTableName: state_lookup
+            referencedColumnNames: code
+            constraintName: fk_patient_address_state

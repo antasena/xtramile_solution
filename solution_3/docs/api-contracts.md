@@ -133,6 +133,7 @@ Validation rule: `^(?:\+61|0)[23478]\d{8}$`
   "dateOfBirth": "1985-04-12",
   "gender": "FEMALE",
   "phoneNumber": "0412345678",
+  "noteCount": 3,
   "version": 0,
   "address": {
     "addressLine": "12 Example Street",
@@ -191,6 +192,53 @@ Example update concurrency field:
   "version": 0
 }
 ```
+
+
+## Patient notes API
+
+Base path: `/api/patients/{pid}/notes`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/patients/{pid}/notes?page=0&size=10&sort=createdAt,desc` | List active notes for an active patient |
+| `POST` | `/api/patients/{pid}/notes` | Create a note for an active patient |
+| `PUT` | `/api/patients/{pid}/notes/{noteId}` | Update an active note belonging to the patient |
+
+Supported note sort properties are `createdAt` and `updatedAt`. Unsupported properties return HTTP `400 Bad Request`. Normal list responses exclude notes marked `DELETED`.
+
+### Create patient note request
+
+```json
+{
+  "noteText": "Patient prefers morning contact."
+}
+```
+
+### Update patient note request
+
+```json
+{
+  "noteText": "Updated contact preference.",
+  "version": 0
+}
+```
+
+`noteText` is required, must not be whitespace-only, and is limited to 1000 characters. Update requires the current optimistic-locking `version`; a stale version returns HTTP `409 Conflict`. If the note does not exist or belongs to another patient, the API returns HTTP `404 Not Found`.
+
+### Patient note response
+
+```json
+{
+  "id": "2b8ad381-08ba-4b13-a2b7-1d861ef8dd8f",
+  "noteText": "Patient prefers morning contact.",
+  "recordStatus": "ACTIVE",
+  "version": 0,
+  "createdAt": "2026-12-14T10:15:30Z",
+  "updatedAt": "2026-12-14T10:15:30Z"
+}
+```
+
+Note lists use the same paginated response envelope as patient search.
 
 ## Error response
 

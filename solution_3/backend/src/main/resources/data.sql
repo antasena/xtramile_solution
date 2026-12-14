@@ -1,5 +1,3 @@
-CREATE SEQUENCE IF NOT EXISTS patient_pid_seq INCREMENT BY 1 START WITH 51;
-
 INSERT INTO state_lookup (code, name)
 SELECT
     'NSW',
@@ -1885,4 +1883,79 @@ WHERE NOT EXISTS (
     SELECT 1
     FROM patient_address
     WHERE patient_id = UUID '00000000-0000-4000-8000-000000000050'
+);
+
+INSERT INTO patient_note (id, patient_id, note_text, record_status, version, created_at, updated_at)
+SELECT
+    UUID '00000000-0000-4000-a000-000000000001',
+    UUID '00000000-0000-4000-8000-000000000001',
+    'Patient prefers morning contact.',
+    'ACTIVE',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_note
+    WHERE id = UUID '00000000-0000-4000-a000-000000000001'
+);
+
+INSERT INTO patient_note (id, patient_id, note_text, record_status, version, created_at, updated_at)
+SELECT
+    UUID '00000000-0000-4000-a000-000000000002',
+    UUID '00000000-0000-4000-8000-000000000001',
+    'Confirmed address details during registration.',
+    'ACTIVE',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_note
+    WHERE id = UUID '00000000-0000-4000-a000-000000000002'
+);
+
+INSERT INTO patient_note (id, patient_id, note_text, record_status, version, created_at, updated_at)
+SELECT
+    UUID '00000000-0000-4000-a000-000000000003',
+    UUID '00000000-0000-4000-8000-000000000001',
+    'Requested a callback after business hours.',
+    'ACTIVE',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_note
+    WHERE id = UUID '00000000-0000-4000-a000-000000000003'
+);
+
+INSERT INTO patient_note (id, patient_id, note_text, record_status, version, created_at, updated_at)
+SELECT
+    UUID '00000000-0000-4000-a000-000000000004',
+    UUID '00000000-0000-4000-8000-000000000001',
+    'Outdated note retained as deleted seed data.',
+    'DELETED',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_note
+    WHERE id = UUID '00000000-0000-4000-a000-000000000004'
+);
+
+INSERT INTO patient_note (id, patient_id, note_text, record_status, version, created_at, updated_at)
+SELECT
+    UUID '00000000-0000-4000-a000-000000000005',
+    UUID '00000000-0000-4000-8000-000000000002',
+    'Patient asked for concise appointment summaries.',
+    'ACTIVE',
+    0,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM patient_note
+    WHERE id = UUID '00000000-0000-4000-a000-000000000005'
 );

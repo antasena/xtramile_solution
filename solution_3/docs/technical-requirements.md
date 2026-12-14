@@ -67,7 +67,10 @@ Patient Record System web application with authenticated CRUD operations.
 - Demo database initialization uses portable `INSERT ... SELECT ... WHERE NOT EXISTS` statements rather than H2-specific `MERGE` syntax, so the same seed script is compatible with H2 and PostgreSQL and can run repeatedly without duplicating rows
 - Seed initialization is insert-only for existing keys; it does not overwrite rows that users may have changed in a persistent database
 - The PostgreSQL profile reads connection details from environment variables, disables the H2 console, and leaves data in place across application restarts
-- Hibernate `ddl-auto: update` remains a local/demo simplification for both databases; production PostgreSQL deployments should use Flyway or Liquibase migrations and run Hibernate in validation mode
+- Liquibase owns the complete database schema, including existing tables, constraints, indexes, the PID sequence, and `patient_note`; Hibernate runs with `ddl-auto: validate` so schema drift fails startup instead of being silently altered
+- Patient notes use their own `record_status` lifecycle and optimistic-locking version; normal note queries return active notes only
+- Patient-list repository queries use an EntityGraph for the one-to-one address/state relationships because those joins do not multiply parent rows; patient-list responses separately include active-note counts obtained through one bulk aggregate query for the page rather than lazy-loading each patient's note collection. This avoids N+1 query patterns without using collection fetch joins that would interfere with database pagination
+- Service-boundary logging is implemented with Spring AOP. Logs contain service method names, execution time, success/failure, and exception types, but intentionally do not include method arguments, note text, or patient demographic payloads
 
 ### Normalized patient-name lookup keys
 
@@ -76,6 +79,17 @@ Patient Record System web application with authenticated CRUD operations.
 The display columns preserve the capitalization entered by the user. The key columns exist so case-insensitive duplicate validation and prefix search can use direct predicates such as `last_name_key = 'smith'` or `last_name_key LIKE 'smi%'`. Those predicates are compatible with ordinary B-tree indexes. By contrast, predicates such as `LOWER(last_name) = 'smith'` apply a function to the indexed column and generally prevent a standard index from being used efficiently.
 
 The entity synchronizes the key columns when names are assigned and during JPA persist/update callbacks. This denormalization costs a small amount of additional storage and makes application synchronization necessary. Expression indexes, database-generated columns, and case-insensitive collations are alternatives, but explicit key columns were chosen because they are portable, easy to inspect, and work consistently in the local H2 database.
+
+
+## Patient notes
+
+- Each active patient can have multiple notes
+- Notes are text-only and limited to 1000 characters
+- Note list responses are pageable and support only `createdAt` and `updatedAt` sorting
+- Note creation and update trim surrounding whitespace; blank or whitespace-only text is invalid
+- Note update requires the current optimistic-locking version and returns HTTP `409 Conflict` for a stale version
+- A note update must reference a note belonging to the patient in the nested URL; mismatches return HTTP `404`
+- Deleted notes are retained with `record_status = DELETED` but excluded from normal list and count queries
 
 ## Validation
 
@@ -111,6 +125,9 @@ The entity synchronizes the key columns when names are assigned and during JPA p
 - Tests for the REST API layer
 - H2-backed repository integration tests
 - Repeated database-seed initialization must remain idempotent
+- Liquibase schema creation and Hibernate validation tests
+- Patient-note service and REST API tests, including stale-version conflicts
+- Privacy-focused AOP logging tests
 - Frontend component tests for authentication, grid behavior, patient form behavior, and delete confirmation
 
 ## Patient PID configuration

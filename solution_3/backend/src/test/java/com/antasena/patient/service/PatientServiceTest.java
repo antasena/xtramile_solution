@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +23,7 @@ import com.antasena.patient.exception.InvalidStateException;
 import com.antasena.patient.exception.PatientConflictException;
 import com.antasena.patient.exception.PatientNotFoundException;
 import com.antasena.patient.mapper.PatientMapper;
+import com.antasena.patient.repository.PatientNoteRepository;
 import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
 import java.lang.reflect.Field;
@@ -44,6 +47,9 @@ class PatientServiceTest {
     private PatientRepository patientRepository;
 
     @Mock
+    private PatientNoteRepository noteRepository;
+
+    @Mock
     private StateRepository stateRepository;
 
     @Mock
@@ -53,7 +59,8 @@ class PatientServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PatientService(patientRepository, stateRepository, pidGenerator, new PatientMapper(), new PatientPidProperties());
+        service = new PatientService(patientRepository, noteRepository, stateRepository, pidGenerator, new PatientMapper(), new PatientPidProperties());
+        lenient().when(noteRepository.countByPatientIdsAndRecordStatus(any(), eq(RecordStatus.ACTIVE))).thenReturn(List.of());
     }
 
     @Test
@@ -104,6 +111,27 @@ class PatientServiceTest {
 
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent().get(0).pid()).isEqualTo("P000001");
+    }
+
+
+    @Test
+    void patientPageUsesOneBulkQueryForNoteCounts() throws Exception {
+        Patient first = patient("P000001");
+        Patient second = patient("P000002");
+        UUID firstId = UUID.randomUUID();
+        setId(first, firstId);
+        setId(second, UUID.randomUUID());
+        Pageable pageable = PageRequest.of(0, 10);
+        when(patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable))
+                .thenReturn(new PageImpl<>(List.of(first, second), pageable, 2));
+
+        var result = service.search("", pageable);
+
+        assertThat(result.getContent()).hasSize(2);
+        verify(noteRepository, times(1)).countByPatientIdsAndRecordStatus(
+                List.of(firstId, second.getId()),
+                RecordStatus.ACTIVE
+        );
     }
 
     @Test

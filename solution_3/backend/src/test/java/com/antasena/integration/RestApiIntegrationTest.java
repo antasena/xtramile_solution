@@ -313,6 +313,121 @@ class RestApiIntegrationTest {
         }
     }
 
+
+    @Test
+    void listsOnlyActivePatientNotesWithPagination() throws Exception {
+        mockMvc.perform(get("/api/patients/{pid}/notes", "P000001")
+                        .param("page", "0")
+                        .param("size", "2")
+                        .header("Authorization", "Bearer " + loginToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].recordStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.content[0].noteText").isString())
+                .andExpect(jsonPath("$.sort[0]").value("createdAt,desc"));
+    }
+
+    @Test
+    void createsAndUpdatesPatientNote() throws Exception {
+        String token = loginToken();
+        ObjectNode createRequest = objectMapper.createObjectNode()
+                .put("noteText", "  Patient prefers morning contact.  ");
+
+        MvcResult createResult = mockMvc.perform(post("/api/patients/{pid}/notes", "P000003")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.noteText").value("Patient prefers morning contact."))
+                .andExpect(jsonPath("$.recordStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.version").value(0))
+                .andReturn();
+
+        JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
+        String noteId = created.get("id").asText();
+        ObjectNode updateRequest = objectMapper.createObjectNode()
+                .put("noteText", "Updated contact preference.")
+                .put("version", created.get("version").asLong());
+
+        mockMvc.perform(put("/api/patients/{pid}/notes/{noteId}", "P000003", noteId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.noteText").value("Updated contact preference."))
+                .andExpect(jsonPath("$.version").value(1));
+
+        mockMvc.perform(put("/api/patients/{pid}/notes/{noteId}", "P000003", noteId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void validatesPatientNoteRequests() throws Exception {
+        String token = loginToken();
+
+        mockMvc.perform(post("/api/patients/{pid}/notes", "P000001")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"noteText\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/patients/{pid}/notes", "P000001")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"noteText\":\"" + "x".repeat(1001) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/patients/{pid}/notes", "P999999")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"noteText\":\"valid\"}"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/patients/{pid}/notes", "P000001")
+                        .param("sort", "noteText,asc")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Unsupported sort property: noteText. Supported properties: createdAt, updatedAt"
+                ));
+    }
+
+    @Test
+    void rejectsUnauthenticatedPatientNoteAccess() throws Exception {
+        mockMvc.perform(get("/api/patients/{pid}/notes", "P000001"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsNoteUpdateWhenNoteBelongsToAnotherPatient() throws Exception {
+        String token = loginToken();
+        String seededNoteId = "00000000-0000-4000-a000-000000000001";
+        ObjectNode updateRequest = objectMapper.createObjectNode()
+                .put("noteText", "Wrong patient update")
+                .put("version", 0);
+
+        mockMvc.perform(put("/api/patients/{pid}/notes/{noteId}", "P000002", seededNoteId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void patientSearchIncludesActiveNoteCounts() throws Exception {
+        mockMvc.perform(get("/api/patients")
+                        .param("search", "P000001")
+                        .header("Authorization", "Bearer " + loginToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].pid").value("P000001"))
+                .andExpect(jsonPath("$.content[0].noteCount").value(3));
+    }
+
     private String loginToken() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
