@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-add-app-user-role
+      author: antasena
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: role
+                  type: varchar(20)
+                  defaultValue: USER
+                  constraints:
+                    nullable: false

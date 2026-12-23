@@ -65,6 +65,25 @@ class SchemaInitializationTest {
         assertThat(passwordHash).startsWith("$2a$10$");
         assertThat(passwordHash).isNotEqualTo("Demo123!");
         assertThat(new BCryptPasswordEncoder().matches("Demo123!", passwordHash)).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT role FROM app_user WHERE username = 'demo'",
+                String.class
+        )).isEqualTo("USER");
+    }
+
+    @Test
+    void seedsInternalUserWithInternalRole() {
+        String passwordHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM app_user WHERE username = 'internal'",
+                String.class
+        );
+        String role = jdbcTemplate.queryForObject(
+                "SELECT role FROM app_user WHERE username = 'internal'",
+                String.class
+        );
+
+        assertThat(new BCryptPasswordEncoder().matches("Internal123!", passwordHash)).isTrue();
+        assertThat(role).isEqualTo("INTERNAL");
     }
 
     @Test

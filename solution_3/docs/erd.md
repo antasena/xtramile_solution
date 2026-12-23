@@ -52,6 +52,7 @@ erDiagram
         VARCHAR username "unique login name"
         VARCHAR password_hash "BCrypt password hash"
         BOOLEAN enabled
+        VARCHAR role "USER or INTERNAL"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
@@ -138,9 +139,10 @@ Patients without notes simply have no aggregate row and are mapped to a count of
 
 ## Demo user seed data
 
-| Username | Password for local demo | Stored value |
-|---|---|---|
-| `demo` | `Demo123!` | BCrypt password hash |
+| Username | Password for local demo | Role | Stored value |
+|---|---|---|---|
+| `demo` | `Demo123!` | `USER` | BCrypt password hash |
+| `internal` | `Internal123!` | `INTERNAL` | BCrypt password hash |
 
 The plaintext password is never stored. It is shown only as local demonstration credential documentation.
 

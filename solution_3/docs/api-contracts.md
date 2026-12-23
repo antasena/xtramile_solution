@@ -30,11 +30,12 @@ Base path: `/api/auth`
 
 ### Demo user
 
-The local H2 database is seeded with this demonstration account:
+The local H2 database is seeded with these demonstration accounts:
 
-| Username | Password | Notes |
-|---|---|---|
-| `demo` | `Demo123!` | Local demo only; database stores a BCrypt hash |
+| Username | Password | Role | Notes |
+|---|---|---|---|
+| `demo` | `Demo123!` | `USER` | Local demo only; database stores a BCrypt hash |
+| `internal` | `Internal123!` | `INTERNAL` | Local actuator/internal demo only; database stores a BCrypt hash |
 
 ## Endpoint authentication
 
@@ -44,7 +45,78 @@ Patient and state endpoints require the bearer token returned by login:
 Authorization: Bearer <accessToken>
 ```
 
-Only `POST /api/auth/login` and the local H2 console are unauthenticated.
+Only `POST /api/auth/login`, the public actuator health/info endpoints, and the local H2 console are unauthenticated.
+
+## Actuator endpoints
+
+Base path: `/actuator`
+
+| Endpoint | Access | Description |
+|---|---|---|
+| `GET /actuator/health` | Public | Aggregate application health status |
+| `GET /actuator/info` | Public | Controlled application metadata |
+| `GET /actuator/metrics` | `INTERNAL` role | List available operational metrics |
+| `GET /actuator/metrics/{name}` | `INTERNAL` role | Inspect one operational metric |
+| Other `/actuator/**` endpoints | `INTERNAL` role | Restricted operational endpoints |
+
+Public or ordinary-user health response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+A caller with the `INTERNAL` role receives health components and details, including database status and disk usage:
+
+```json
+{
+  "status": "UP",
+  "components": {
+    "db": {
+      "status": "UP",
+      "details": {
+        "database": "H2",
+        "validationQuery": "isValid()"
+      }
+    },
+    "diskSpace": {
+      "status": "UP",
+      "details": {
+        "total": 511451664384,
+        "free": 401940832256,
+        "threshold": 10485760,
+        "path": "application-path",
+        "exists": true
+      }
+    }
+  }
+}
+```
+
+Useful internal usage metrics include:
+
+| Metric | Description |
+|---|---|
+| `disk.free` | Free disk bytes |
+| `disk.total` | Total disk bytes |
+| `hikaricp.connections.active` | Currently active database-pool connections |
+| `hikaricp.connections.idle` | Currently idle database-pool connections |
+| `hikaricp.connections.usage` | Database-connection usage timing |
+
+Example metric response:
+
+```json
+{
+  "name": "disk.free",
+  "measurements": [
+    {
+      "statistic": "VALUE",
+      "value": 401940832256
+    }
+  ]
+}
+```
 
 ## Patient API
 

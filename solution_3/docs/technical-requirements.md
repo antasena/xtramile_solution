@@ -60,7 +60,9 @@ Patient Record System web application with authenticated CRUD operations.
 - The database version value is incremented automatically whenever the corresponding row is updated
 - Concurrent update conflicts must be detected and reported as update conflicts; the REST API should return HTTP `409 Conflict` when the API layer is implemented
 - System users can log in using a username and password
-- Protected API endpoints use JWT bearer tokens; login and the default-profile local H2 console are the only unauthenticated backend endpoints
+- Protected API endpoints use JWT bearer tokens; login, public actuator health/info endpoints, and the default-profile local H2 console are the only unauthenticated backend endpoints
+- Users have a role stored in the database; the current roles are `USER` for ordinary application access and `INTERNAL` for restricted actuator observability
+- JWTs contain a role claim that Spring Security converts into a role-based authority
 - JWT signing keys are generated at application startup for the local demo, so issued tokens are invalidated by application restart
 - User passwords are stored only as BCrypt password hashes, never as plaintext
 - Demo user data is populated in the configured demo database
@@ -71,6 +73,7 @@ Patient Record System web application with authenticated CRUD operations.
 - Patient notes use their own `record_status` lifecycle and optimistic-locking version; normal note queries return active notes only
 - Patient-list repository queries use an EntityGraph for the one-to-one address/state relationships because those joins do not multiply parent rows; patient-list responses separately include active-note counts obtained through one bulk aggregate query for the page rather than lazy-loading each patient's note collection. This avoids N+1 query patterns without using collection fetch joins that would interfere with database pagination
 - Service-boundary logging is implemented with Spring AOP. Logs contain service method names, execution time, success/failure, and exception types, but intentionally do not include method arguments, note text, or patient demographic payloads
+- Spring Boot Actuator is enabled for operational observability. `/actuator/health` and `/actuator/info` are public, while all other actuator endpoints require the `INTERNAL` role. Health details/components use `when-authorized`, so anonymous and ordinary users receive only aggregate status while internal users can inspect database and disk-space components. Detailed metrics expose disk capacity/free space and Hikari database-pool usage
 
 ### Normalized patient-name lookup keys
 
@@ -128,6 +131,7 @@ The entity synchronizes the key columns when names are assigned and during JPA p
 - Liquibase schema creation and Hibernate validation tests
 - Patient-note service and REST API tests, including stale-version conflicts
 - Privacy-focused AOP logging tests
+- Actuator integration tests for public health/info behavior, internal-only endpoints, health details, disk metrics, and database-connection metrics
 - Frontend component tests for authentication, grid behavior, patient form behavior, and delete confirmation
 
 ## Patient PID configuration

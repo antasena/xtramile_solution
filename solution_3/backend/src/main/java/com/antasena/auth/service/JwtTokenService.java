@@ -1,5 +1,6 @@
 package com.antasena.auth.service;
 
+import com.antasena.auth.domain.UserRole;
 import java.time.Instant;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -19,12 +20,13 @@ public class JwtTokenService {
         this.jwtEncoder = jwtEncoder;
     }
 
-    public String createToken(String username) {
+    public String createToken(String username, UserRole role) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(username)
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(EXPIRES_IN_SECONDS))
+                .claim("role", role.name())
                 .build();
         return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }

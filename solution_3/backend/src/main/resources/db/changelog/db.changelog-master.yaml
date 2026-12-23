@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/001-baseline-schema.yaml
   - include:
       file: db/changelog/002-patient-notes.yaml
+  - include:
+      file: db/changelog/003-app-user-role.yaml

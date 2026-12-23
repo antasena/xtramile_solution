@@ -26,7 +26,7 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         AuthenticatedUser user = authService.login(request.username(), request.password());
-        String token = tokenService.createToken(user.username());
+        String token = tokenService.createToken(user.username(), user.role());
         return new LoginResponse(token, "Bearer", JwtTokenService.EXPIRES_IN_SECONDS, user.username());
     }
 }

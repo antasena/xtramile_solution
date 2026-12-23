@@ -71,18 +71,34 @@ WHERE NOT EXISTS (
     WHERE code = 'ACT'
 );
 
-INSERT INTO app_user (id, username, password_hash, enabled, created_at, updated_at)
+INSERT INTO app_user (id, username, password_hash, enabled, role, created_at, updated_at)
 SELECT
     UUID '0f8fad5b-d9cb-469f-a165-70867728950e',
     'demo',
     '$2a$10$tnyQBuLjcjWU1FdtBjFDWuNtoOirC8mFoW4XZyyy8FB.BT4o5vrNW',
     TRUE,
+    'USER',
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
 WHERE NOT EXISTS (
     SELECT 1
     FROM app_user
     WHERE username = 'demo'
+);
+
+INSERT INTO app_user (id, username, password_hash, enabled, role, created_at, updated_at)
+SELECT
+    UUID '0f8fad5b-d9cb-469f-a165-70867728950f',
+    'internal',
+    '$2a$10$KPRAYUCV8jZUtqLvfpO5ru5u1pzv8FdNHoRbkxRyLOi7ntzfSBFmS',
+    TRUE,
+    'INTERNAL',
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM app_user
+    WHERE username = 'internal'
 );
 
 INSERT INTO patient (id, pid, first_name, first_name_key, last_name, last_name_key, date_of_birth, gender, phone_number, record_status, version, created_at, updated_at)

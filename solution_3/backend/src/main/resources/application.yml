@@ -23,6 +23,26 @@ spring:
 server:
   port: 8080
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-components: when-authorized
+      show-details: when-authorized
+      roles: INTERNAL
+  info:
+    env:
+      enabled: true
+
+info:
+  application:
+    name: Patient Record System API
+    description: API for managing patient records and patient notes
+    version: 0.0.1-SNAPSHOT
+
 patient:
   pid:
     prefix: P
