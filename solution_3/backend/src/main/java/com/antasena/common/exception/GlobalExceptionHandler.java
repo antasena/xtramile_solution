@@ -3,6 +3,7 @@ package com.antasena.common.exception;
 import com.antasena.auth.exception.InvalidCredentialsException;
 import com.antasena.patient.exception.InvalidStateException;
 import com.antasena.patient.exception.PatientConflictException;
+import com.antasena.patient.exception.PatientNoteNotFoundException;
 import com.antasena.patient.exception.PatientNotFoundException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,8 +21,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(PatientNotFoundException.class)
-    ResponseEntity<ErrorResponse> notFound(PatientNotFoundException ex, HttpServletRequest request) {
+    @ExceptionHandler({PatientNotFoundException.class, PatientNoteNotFoundException.class})
+    ResponseEntity<ErrorResponse> notFound(RuntimeException ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 

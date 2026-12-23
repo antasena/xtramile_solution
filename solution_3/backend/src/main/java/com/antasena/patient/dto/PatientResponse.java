@@ -11,6 +11,7 @@ public record PatientResponse(
         String gender,
         String phoneNumber,
         PatientAddressResponse address,
+        long noteCount,
         long version,
         Instant createdAt,
         Instant updatedAt

@@ -23,7 +23,7 @@ public class AuthService {
         return appUserRepository.findByUsername(username)
                 .filter(user -> user.isEnabled())
                 .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
-                .map(user -> new AuthenticatedUser(user.getUsername()))
+                .map(user -> new AuthenticatedUser(user.getUsername(), user.getRole()))
                 .orElseThrow(InvalidCredentialsException::new);
     }
 }

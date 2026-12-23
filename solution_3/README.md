@@ -9,6 +9,7 @@ The application provides:
 - User login using seeded demonstration credentials
 - Patient list grid
 - Patient creation, update, and soft deletion
+- Backend patient-note create, pageable list, and update API
 - Search by PID or patient first/last name
 - Server-side pagination and sorting
 - Page-size selection and go-to-page navigation
@@ -16,6 +17,10 @@ The application provides:
 - Australian locale date display
 - H2-backed local persistence by default
 - Optional PostgreSQL persistence through a Spring profile
+- Liquibase-managed database schema with Hibernate validation
+- Privacy-safe service-boundary logging through Spring AOP
+- Actuator health, application-info, disk, and database-connection observability
+- Role-restricted internal actuator endpoints
 - REST API integration between Angular and Spring Boot
 
 ## Technology stack
@@ -98,13 +103,47 @@ The Angular development server proxies `/api` requests to `http://localhost:8080
 
 ## Demo login
 
-Use the seeded local demonstration account:
+Use the seeded local demonstration accounts:
 
-| Username | Password |
-|---|---|
-| `demo` | `Demo123!` |
+| Username | Password | Role | Purpose |
+|---|---|---|---|
+| `demo` | `Demo123!` | `USER` | Normal patient API access |
+| `internal` | `Internal123!` | `INTERNAL` | Patient API and restricted actuator access |
+
+These credentials are intended only for the local seeded demonstration database.
 
 JWT signing keys are generated when the backend starts. Existing tokens are invalidated when the backend restarts.
+
+## Actuator observability
+
+Spring Boot Actuator endpoints are exposed beneath `/actuator`.
+
+Public endpoints:
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /actuator/health` | Returns only aggregate health status to anonymous and normal users |
+| `GET /actuator/info` | Returns controlled application metadata |
+
+All other actuator endpoints require an authenticated user with the `INTERNAL` role. When the internal user calls `/actuator/health`, the response includes database and disk-space health components. Internal users can also inspect detailed metrics, including:
+
+| Metric | Purpose |
+|---|---|
+| `/actuator/metrics/disk.free` | Free disk bytes |
+| `/actuator/metrics/disk.total` | Total disk bytes |
+| `/actuator/metrics/hikaricp.connections.active` | Active database-pool connections |
+| `/actuator/metrics/hikaricp.connections.idle` | Idle database-pool connections |
+| `/actuator/metrics/hikaricp.connections.usage` | Database-connection acquisition/use timing |
+
+Example public health response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+Detailed health information is intentionally hidden from anonymous and normal users because it can reveal internal paths, database details, and resource usage.
 
 ## Local database
 
@@ -124,7 +163,7 @@ Connection details:
 | Username | `sa` |
 | Password | blank |
 
-The database is seeded with Australian states, the demo user, and 50 active sample patients (`P000001` through `P000050`). The patient seed data exercises pagination, sorting, wrapping, and search behavior. The next generated patient identifier starts at `P000051`.
+The schema is created and versioned by Liquibase; Hibernate runs in `validate` mode rather than owning schema creation. The database is seeded with Australian states, the demo user, 50 active sample patients (`P000001` through `P000050`), and sample patient notes. The patient seed data exercises pagination, sorting, wrapping, search behavior, and active-note counts. The next generated patient identifier starts at `P000051`.
 
 ## Optional PostgreSQL profile
 
@@ -167,9 +206,9 @@ $env:DB_PASSWORD='local-password'
 
 If `DB_URL` or `DB_USERNAME` differ from the defaults, export those variables as well.
 
-The PostgreSQL profile disables the H2 console and uses the PostgreSQL `nextval` sequence syntax. Schema creation still uses Hibernate `ddl-auto: update` for local/demo convenience, and the portable seed script inserts missing demo rows without duplicating them when the application restarts. PostgreSQL data persists across backend restarts.
+The PostgreSQL profile disables the H2 console and uses the PostgreSQL `nextval` sequence syntax. Liquibase owns schema creation for both databases, while the portable seed script inserts missing demo rows without duplicating them when the application restarts. PostgreSQL data persists across backend restarts.
 
-For production use, replace `ddl-auto: update` and SQL demo initialization with versioned migrations such as Flyway or Liquibase, run Hibernate in validation mode, externalize secrets, and disable demo patient seeding.
+For production use, keep Hibernate in validation mode, review Liquibase changes through the normal release process, externalize secrets, and disable demo patient seeding.
 
 ## Verification commands
 

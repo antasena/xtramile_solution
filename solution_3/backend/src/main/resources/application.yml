@@ -8,9 +8,10 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
-    defer-datasource-initialization: true
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   sql:
     init:
       mode: always
@@ -21,6 +22,26 @@ spring:
 
 server:
   port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-components: when-authorized
+      show-details: when-authorized
+      roles: INTERNAL
+  info:
+    env:
+      enabled: true
+
+info:
+  application:
+    name: Patient Record System API
+    description: API for managing patient records and patient notes
+    version: 0.0.1-SNAPSHOT
 
 patient:
   pid:

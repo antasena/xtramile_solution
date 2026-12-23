@@ -8,14 +8,17 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
+    @EntityGraph(attributePaths = {"address", "address.state"})
     Optional<Patient> findByPidIgnoreCaseAndRecordStatus(String pid, RecordStatus recordStatus);
 
+    @EntityGraph(attributePaths = {"address", "address.state"})
     Page<Patient> findByRecordStatus(RecordStatus recordStatus, Pageable pageable);
 
     boolean existsByPidIgnoreCase(String pid);
@@ -39,6 +42,7 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
         return searchByNamePattern(toPrefixPattern(prefix), recordStatus, pageable);
     }
 
+    @EntityGraph(attributePaths = {"address", "address.state"})
     @Query("""
             SELECT p
             FROM Patient p

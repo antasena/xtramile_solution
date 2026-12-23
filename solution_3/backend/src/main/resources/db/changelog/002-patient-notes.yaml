@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-patient-note
+      author: antasena
+      changes:
+        - createTable:
+            tableName: patient_note
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_patient_note
+              - column:
+                  name: patient_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: note_text
+                  type: varchar(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: record_status
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: patient_note
+            baseColumnNames: patient_id
+            referencedTableName: patient
+            referencedColumnNames: id
+            constraintName: fk_patient_note_patient
+        - createIndex:
+            tableName: patient_note
+            indexName: idx_patient_note_active_patient_created
+            columns:
+              - column:
+                  name: patient_id
+              - column:
+                  name: record_status
+              - column:
+                  name: created_at

@@ -3,6 +3,7 @@
 ```mermaid
 erDiagram
     PATIENT ||--|| PATIENT_ADDRESS : "has one"
+    PATIENT ||--o{ PATIENT_NOTE : "has many"
     STATE_LOOKUP ||--o{ PATIENT_ADDRESS : "classifies"
 
     PATIENT {
@@ -31,6 +32,16 @@ erDiagram
         BIGINT version "optimistic locking"
     }
 
+    PATIENT_NOTE {
+        UUID id PK
+        UUID patient_id FK
+        VARCHAR note_text "maximum 1000 characters"
+        VARCHAR record_status "ACTIVE or DELETED"
+        BIGINT version "optimistic locking"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
     STATE_LOOKUP {
         VARCHAR code PK
         VARCHAR name
@@ -41,6 +52,7 @@ erDiagram
         VARCHAR username "unique login name"
         VARCHAR password_hash "BCrypt password hash"
         BOOLEAN enabled
+        VARCHAR role "USER or INTERNAL"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
@@ -69,7 +81,7 @@ erDiagram
 |---|---|
 | `patient_pid_seq` | Allocates numeric values for public patient identifiers such as `P000001`; sequence allocation is atomic and concurrency-safe |
 
-Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values. Sequence retrieval is database-specific and configured per Spring profile: H2 uses `VALUES NEXT VALUE FOR patient_pid_seq`, while the PostgreSQL profile uses `SELECT nextval('patient_pid_seq')`. The sequence creation itself uses syntax supported by both databases.
+Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values. Sequence retrieval is database-specific and configured per Spring profile: H2 uses `VALUES NEXT VALUE FOR patient_pid_seq`, while the PostgreSQL profile uses `SELECT nextval('patient_pid_seq')`. Liquibase owns creation of the sequence and the rest of the schema; Hibernate runs in validation mode.
 
 ## Normalized patient-name lookup keys
 
@@ -108,11 +120,29 @@ The search query checks first-name and last-name prefixes with an `OR` predicate
 
 The table is named `APP_USER` rather than `USER` because `USER` is a reserved or special keyword in several relational databases, including H2.
 
+
+## Patient notes and N+1 handling
+
+Patient notes are deliberately modeled as a one-to-many lazy relationship. Patient list queries use an EntityGraph for the one-to-one address/state relationships because those joins do not multiply parent rows. Notes are different: the patient grid does not iterate `patient.getNotes().size()` because doing so can execute one additional query per patient row. It also avoids a collection `JOIN FETCH` because collection row multiplication interferes with correct SQL pagination.
+
+Instead, patient-list responses obtain active-note counts with one aggregate query for the patient IDs on the current page:
+
+```sql
+SELECT n.patient_id, COUNT(n.id)
+FROM patient_note n
+WHERE n.patient_id IN (:patientIds)
+  AND n.record_status = 'ACTIVE'
+GROUP BY n.patient_id
+```
+
+Patients without notes simply have no aggregate row and are mapped to a count of zero. Seed data includes active notes and one deleted note so active-only filtering is visible.
+
 ## Demo user seed data
 
-| Username | Password for local demo | Stored value |
-|---|---|---|
-| `demo` | `Demo123!` | BCrypt password hash |
+| Username | Password for local demo | Role | Stored value |
+|---|---|---|---|
+| `demo` | `Demo123!` | `USER` | BCrypt password hash |
+| `internal` | `Internal123!` | `INTERNAL` | BCrypt password hash |
 
 The plaintext password is never stored. It is shown only as local demonstration credential documentation.
 

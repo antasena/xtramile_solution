@@ -65,6 +65,25 @@ class SchemaInitializationTest {
         assertThat(passwordHash).startsWith("$2a$10$");
         assertThat(passwordHash).isNotEqualTo("Demo123!");
         assertThat(new BCryptPasswordEncoder().matches("Demo123!", passwordHash)).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT role FROM app_user WHERE username = 'demo'",
+                String.class
+        )).isEqualTo("USER");
+    }
+
+    @Test
+    void seedsInternalUserWithInternalRole() {
+        String passwordHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM app_user WHERE username = 'internal'",
+                String.class
+        );
+        String role = jdbcTemplate.queryForObject(
+                "SELECT role FROM app_user WHERE username = 'internal'",
+                String.class
+        );
+
+        assertThat(new BCryptPasswordEncoder().matches("Internal123!", passwordHash)).isTrue();
+        assertThat(role).isEqualTo("INTERNAL");
     }
 
     @Test
@@ -73,6 +92,7 @@ class SchemaInitializationTest {
         Integer patientCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient", Integer.class);
         Integer addressCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_address", Integer.class);
         Integer userCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class);
+        Integer noteCountBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_note", Integer.class);
 
         try (Connection connection = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("data.sql"));
@@ -86,6 +106,8 @@ class SchemaInitializationTest {
                 .isEqualTo(addressCountBefore);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class))
                 .isEqualTo(userCountBefore);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_note", Integer.class))
+                .isEqualTo(noteCountBefore);
     }
 
     @Test
@@ -124,6 +146,63 @@ class SchemaInitializationTest {
         entityManager.flush();
 
         assertThat(address.getVersion()).isEqualTo(1);
+    }
+
+
+    @Test
+    void seedsPatientNotesWithActiveOnlyDemoData() {
+        Integer activeCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM patient_note
+                WHERE record_status = 'ACTIVE'
+                  AND id IN (
+                      UUID '00000000-0000-4000-a000-000000000001',
+                      UUID '00000000-0000-4000-a000-000000000002',
+                      UUID '00000000-0000-4000-a000-000000000003',
+                      UUID '00000000-0000-4000-a000-000000000005'
+                  )
+                """,
+                Integer.class
+        );
+        Integer deletedCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM patient_note
+                WHERE record_status = 'DELETED'
+                  AND id = UUID '00000000-0000-4000-a000-000000000004'
+                """,
+                Integer.class
+        );
+
+        assertThat(activeCount).isEqualTo(4);
+        assertThat(deletedCount).isEqualTo(1);
+    }
+
+    @Test
+    void createsPatientNoteSchemaAndIndex() {
+        Integer tableCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM INFORMATION_SCHEMA.TABLES
+                WHERE TABLE_NAME = 'PATIENT_NOTE'
+                """,
+                Integer.class
+        );
+        Integer indexCount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM INFORMATION_SCHEMA.INDEXES
+                WHERE TABLE_NAME = 'PATIENT_NOTE'
+                  AND INDEX_NAME = 'IDX_PATIENT_NOTE_ACTIVE_PATIENT_CREATED'
+                """,
+                Integer.class
+        );
+
+        assertThat(tableCount).isEqualTo(1);
+        assertThat(indexCount).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM patient_note", Integer.class))
+                .isGreaterThanOrEqualTo(5);
     }
 
     @Test

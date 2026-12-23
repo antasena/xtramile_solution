@@ -14,12 +14,15 @@ import com.antasena.patient.exception.InvalidStateException;
 import com.antasena.patient.exception.PatientConflictException;
 import com.antasena.patient.exception.PatientNotFoundException;
 import com.antasena.patient.mapper.PatientMapper;
+import com.antasena.patient.repository.PatientNoteRepository;
 import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -33,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PatientService {
 
     private final PatientRepository patientRepository;
+    private final PatientNoteRepository noteRepository;
     private final StateRepository stateRepository;
     private final PidGenerator pidGenerator;
     private final PatientMapper mapper;
@@ -40,12 +44,14 @@ public class PatientService {
 
     public PatientService(
             PatientRepository patientRepository,
+            PatientNoteRepository noteRepository,
             StateRepository stateRepository,
             PidGenerator pidGenerator,
             PatientMapper mapper,
             PatientPidProperties pidProperties
     ) {
         this.patientRepository = patientRepository;
+        this.noteRepository = noteRepository;
         this.stateRepository = stateRepository;
         this.pidGenerator = pidGenerator;
         this.mapper = mapper;
@@ -55,7 +61,7 @@ public class PatientService {
     public Page<PatientResponse> search(String search, Pageable pageable) {
         String normalized = StringUtils.trimWhitespace(search == null ? "" : search);
         if (normalized.isEmpty()) {
-            return patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
+            return toResponsePage(patientRepository.findByRecordStatus(RecordStatus.ACTIVE, pageable));
         }
         if (pidProperties.pattern().matcher(normalized).matches()) {
             List<Patient> matches = patientRepository
@@ -65,14 +71,14 @@ public class PatientService {
             List<Patient> pageContent = pageable.isPaged() && pageable.getOffset() >= matches.size()
                     ? List.of()
                     : matches;
-            return new PageImpl<>(pageContent, pageable, matches.size()).map(mapper::toResponse);
+            return toResponsePage(new PageImpl<>(pageContent, pageable, matches.size()));
         }
-        return patientRepository.searchByNamePrefix(normalized, RecordStatus.ACTIVE, pageable).map(mapper::toResponse);
+        return toResponsePage(patientRepository.searchByNamePrefix(normalized, RecordStatus.ACTIVE, pageable));
     }
 
     public PatientResponse findByPid(String pid) {
         return patientRepository.findByPidIgnoreCaseAndRecordStatus(pid, RecordStatus.ACTIVE)
-                .map(mapper::toResponse)
+                .map(patient -> mapper.toResponse(patient, activeNoteCount(patient.getId())))
                 .orElseThrow(() -> new PatientNotFoundException(pid));
     }
 
@@ -96,7 +102,7 @@ public class PatientService {
                 normalize(request.phoneNumber())
         );
         patient.setAddress(toAddress(request.address()));
-        return mapper.toResponse(patientRepository.save(patient));
+        return mapper.toResponse(patientRepository.save(patient), 0);
     }
 
     @Transactional
@@ -125,7 +131,7 @@ public class PatientService {
         applyAddress(patient.getAddress(), request.address());
 
         try {
-            return mapper.toResponse(patientRepository.saveAndFlush(patient));
+            return mapper.toResponse(patientRepository.saveAndFlush(patient), activeNoteCount(patient.getId()));
         } catch (OptimisticLockingFailureException ex) {
             throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
         }
@@ -140,6 +146,29 @@ public class PatientService {
         } catch (OptimisticLockingFailureException ex) {
             throw new PatientConflictException("Patient has been modified by another transaction: " + pid);
         }
+    }
+
+    private Page<PatientResponse> toResponsePage(Page<Patient> patients) {
+        List<UUID> patientIds = patients.getContent().stream()
+                .map(Patient::getId)
+                .toList();
+        if (patientIds.isEmpty()) {
+            return patients.map(patient -> mapper.toResponse(patient, 0));
+        }
+        Map<UUID, Long> noteCounts = noteRepository.countByPatientIdsAndRecordStatus(patientIds, RecordStatus.ACTIVE)
+                .stream()
+                .collect(Collectors.toMap(
+                        PatientNoteRepository.PatientNoteCount::getPatientId,
+                        PatientNoteRepository.PatientNoteCount::getNoteCount
+                ));
+        return patients.map(patient -> mapper.toResponse(
+                patient,
+                noteCounts.getOrDefault(patient.getId(), 0L)
+        ));
+    }
+
+    private long activeNoteCount(UUID patientId) {
+        return noteRepository.countByPatientIdAndRecordStatus(patientId, RecordStatus.ACTIVE);
     }
 
     private Patient findActivePatient(String pid) {

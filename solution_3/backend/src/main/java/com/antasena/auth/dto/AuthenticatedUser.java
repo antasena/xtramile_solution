@@ -1,4 +1,6 @@
 package com.antasena.auth.dto;
 
-public record AuthenticatedUser(String username) {
+import com.antasena.auth.domain.UserRole;
+
+public record AuthenticatedUser(String username, UserRole role) {
 }

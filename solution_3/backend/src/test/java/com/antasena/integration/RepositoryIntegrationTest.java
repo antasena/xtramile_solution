@@ -9,9 +9,14 @@ import com.antasena.patient.domain.Patient;
 import com.antasena.patient.domain.PatientAddress;
 import com.antasena.patient.domain.RecordStatus;
 import com.antasena.patient.domain.State;
+import com.antasena.patient.repository.PatientNoteRepository;
 import com.antasena.patient.repository.PatientRepository;
 import com.antasena.patient.repository.StateRepository;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -25,6 +30,9 @@ class RepositoryIntegrationTest {
 
     @Autowired
     private PatientRepository patientRepository;
+
+    @Autowired
+    private PatientNoteRepository patientNoteRepository;
 
     @Autowired
     private StateRepository stateRepository;
@@ -126,6 +134,28 @@ class RepositoryIntegrationTest {
 
         assertThatThrownBy(() -> patientRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+
+    @Test
+    void countsActiveNotesForPatientIdsInOneAggregateQuery() {
+        Patient first = patientRepository.findByPidIgnoreCaseAndRecordStatus("P000001", RecordStatus.ACTIVE).orElseThrow();
+        Patient second = patientRepository.findByPidIgnoreCaseAndRecordStatus("P000002", RecordStatus.ACTIVE).orElseThrow();
+        Patient third = patientRepository.findByPidIgnoreCaseAndRecordStatus("P000003", RecordStatus.ACTIVE).orElseThrow();
+
+        Map<UUID, Long> counts = patientNoteRepository.countByPatientIdsAndRecordStatus(
+                        List.of(first.getId(), second.getId(), third.getId()),
+                        RecordStatus.ACTIVE
+                )
+                .stream()
+                .collect(Collectors.toMap(
+                        PatientNoteRepository.PatientNoteCount::getPatientId,
+                        PatientNoteRepository.PatientNoteCount::getNoteCount
+                ));
+
+        assertThat(counts).containsEntry(first.getId(), 3L);
+        assertThat(counts).containsEntry(second.getId(), 1L);
+        assertThat(counts).doesNotContainKey(third.getId());
     }
 
     @Test

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PatientMapper {
 
-    public PatientResponse toResponse(Patient patient) {
+    public PatientResponse toResponse(Patient patient, long noteCount) {
         return new PatientResponse(
                 patient.getPid(),
                 patient.getFirstName(),
@@ -20,6 +20,7 @@ public class PatientMapper {
                 patient.getGender().name(),
                 patient.getPhoneNumber(),
                 toAddressResponse(patient.getAddress()),
+                noteCount,
                 patient.getVersion(),
                 patient.getCreatedAt(),
                 patient.getUpdatedAt()

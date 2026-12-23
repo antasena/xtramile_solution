@@ -30,11 +30,12 @@ Base path: `/api/auth`
 
 ### Demo user
 
-The local H2 database is seeded with this demonstration account:
+The local H2 database is seeded with these demonstration accounts:
 
-| Username | Password | Notes |
-|---|---|---|
-| `demo` | `Demo123!` | Local demo only; database stores a BCrypt hash |
+| Username | Password | Role | Notes |
+|---|---|---|---|
+| `demo` | `Demo123!` | `USER` | Local demo only; database stores a BCrypt hash |
+| `internal` | `Internal123!` | `INTERNAL` | Local actuator/internal demo only; database stores a BCrypt hash |
 
 ## Endpoint authentication
 
@@ -44,7 +45,78 @@ Patient and state endpoints require the bearer token returned by login:
 Authorization: Bearer <accessToken>
 ```
 
-Only `POST /api/auth/login` and the local H2 console are unauthenticated.
+Only `POST /api/auth/login`, the public actuator health/info endpoints, and the local H2 console are unauthenticated.
+
+## Actuator endpoints
+
+Base path: `/actuator`
+
+| Endpoint | Access | Description |
+|---|---|---|
+| `GET /actuator/health` | Public | Aggregate application health status |
+| `GET /actuator/info` | Public | Controlled application metadata |
+| `GET /actuator/metrics` | `INTERNAL` role | List available operational metrics |
+| `GET /actuator/metrics/{name}` | `INTERNAL` role | Inspect one operational metric |
+| Other `/actuator/**` endpoints | `INTERNAL` role | Restricted operational endpoints |
+
+Public or ordinary-user health response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+A caller with the `INTERNAL` role receives health components and details, including database status and disk usage:
+
+```json
+{
+  "status": "UP",
+  "components": {
+    "db": {
+      "status": "UP",
+      "details": {
+        "database": "H2",
+        "validationQuery": "isValid()"
+      }
+    },
+    "diskSpace": {
+      "status": "UP",
+      "details": {
+        "total": 511451664384,
+        "free": 401940832256,
+        "threshold": 10485760,
+        "path": "application-path",
+        "exists": true
+      }
+    }
+  }
+}
+```
+
+Useful internal usage metrics include:
+
+| Metric | Description |
+|---|---|
+| `disk.free` | Free disk bytes |
+| `disk.total` | Total disk bytes |
+| `hikaricp.connections.active` | Currently active database-pool connections |
+| `hikaricp.connections.idle` | Currently idle database-pool connections |
+| `hikaricp.connections.usage` | Database-connection usage timing |
+
+Example metric response:
+
+```json
+{
+  "name": "disk.free",
+  "measurements": [
+    {
+      "statistic": "VALUE",
+      "value": 401940832256
+    }
+  ]
+}
+```
 
 ## Patient API
 
@@ -133,6 +205,7 @@ Validation rule: `^(?:\+61|0)[23478]\d{8}$`
   "dateOfBirth": "1985-04-12",
   "gender": "FEMALE",
   "phoneNumber": "0412345678",
+  "noteCount": 3,
   "version": 0,
   "address": {
     "addressLine": "12 Example Street",
@@ -191,6 +264,53 @@ Example update concurrency field:
   "version": 0
 }
 ```
+
+
+## Patient notes API
+
+Base path: `/api/patients/{pid}/notes`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/patients/{pid}/notes?page=0&size=10&sort=createdAt,desc` | List active notes for an active patient |
+| `POST` | `/api/patients/{pid}/notes` | Create a note for an active patient |
+| `PUT` | `/api/patients/{pid}/notes/{noteId}` | Update an active note belonging to the patient |
+
+Supported note sort properties are `createdAt` and `updatedAt`. Unsupported properties return HTTP `400 Bad Request`. Normal list responses exclude notes marked `DELETED`.
+
+### Create patient note request
+
+```json
+{
+  "noteText": "Patient prefers morning contact."
+}
+```
+
+### Update patient note request
+
+```json
+{
+  "noteText": "Updated contact preference.",
+  "version": 0
+}
+```
+
+`noteText` is required, must not be whitespace-only, and is limited to 1000 characters. Update requires the current optimistic-locking `version`; a stale version returns HTTP `409 Conflict`. If the note does not exist or belongs to another patient, the API returns HTTP `404 Not Found`.
+
+### Patient note response
+
+```json
+{
+  "id": "2b8ad381-08ba-4b13-a2b7-1d861ef8dd8f",
+  "noteText": "Patient prefers morning contact.",
+  "recordStatus": "ACTIVE",
+  "version": 0,
+  "createdAt": "2026-12-14T10:15:30Z",
+  "updatedAt": "2026-12-14T10:15:30Z"
+}
+```
+
+Note lists use the same paginated response envelope as patient search.
 
 ## Error response
 
