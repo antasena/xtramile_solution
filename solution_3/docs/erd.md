@@ -69,7 +69,7 @@ erDiagram
 |---|---|
 | `patient_pid_seq` | Allocates numeric values for public patient identifiers such as `P000001`; sequence allocation is atomic and concurrency-safe |
 
-Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values. The current sequence-value query uses H2 syntax (`VALUES NEXT VALUE FOR patient_pid_seq`); moving to another relational database requires reviewing that syntax as part of database migration.
+Sequence values are unique but not guaranteed to be gapless because rolled-back transactions can consume values. Sequence retrieval is database-specific and configured per Spring profile: H2 uses `VALUES NEXT VALUE FOR patient_pid_seq`, while the PostgreSQL profile uses `SELECT nextval('patient_pid_seq')`. The sequence creation itself uses syntax supported by both databases.
 
 ## Normalized patient-name lookup keys
 
@@ -118,7 +118,9 @@ The plaintext password is never stored. It is shown only as local demonstration 
 
 ## Patient seed data
 
-The local H2 database seeds 50 active sample patients with public identifiers `P000001` through `P000050`. The seed rows exercise pagination, sorting, long-text wrapping, Australian states/postcodes, and case-insensitive normalized-name search. The H2 sequence starts at 51 so newly created patients begin at `P000051`.
+The demo database initialization seeds 50 active sample patients with public identifiers `P000001` through `P000050`. The seed rows exercise pagination, sorting, long-text wrapping, Australian states/postcodes, and case-insensitive normalized-name search. The sequence starts at 51 so newly created patients begin at `P000051`.
+
+Seed statements use portable `INSERT ... SELECT ... WHERE NOT EXISTS` syntax rather than H2-specific `MERGE` syntax. This makes the same script compatible with H2 and PostgreSQL and prevents duplicate rows when initialization runs again. Existing rows are not overwritten, which is safer for a persistent PostgreSQL database where demo rows may have been edited.
 
 ## State lookup seed data
 

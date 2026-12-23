@@ -26,3 +26,4 @@ patient:
   pid:
     prefix: P
     digits: 6
+    next-value-query: VALUES NEXT VALUE FOR patient_pid_seq
